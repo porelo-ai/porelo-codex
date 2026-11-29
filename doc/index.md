@@ -39,5 +39,6 @@ registered.
 - **The task never holds your credential:** Codex is pointed at the task's broker with a phantom
   token, and Porelo keeps the ChatGPT sign-in on the machine and renews it there.
 
-What has passed, the login's temporary exposure and the task profile: [in detail](details.md).
-Why it works the way it does: [the decisions](decisions.md).
+- Using it: [sign in, start a task and more](using.md).
+- In detail: [how it works inside](details.md).
+- Why it works the way it does: [the decisions](https://github.com/porelo-ai/porelo-codex/blob/main/doc/decisions.md).

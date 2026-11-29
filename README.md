@@ -35,7 +35,7 @@ It is an adapter, not Porelo: it depends on Porelo's published agent API and wir
 implementation. Session, waiting and wake acceptance pass with an OpenAI API key, and a ChatGPT
 sign-in is brokered and renewed on the host.
 
-How to sign in with an API key, what has passed and the task profile: [doc/details.md](doc/details.md).
+Using it: [doc/using.md](doc/using.md). In detail: [doc/details.md](doc/details.md).
 
 ## More
 
