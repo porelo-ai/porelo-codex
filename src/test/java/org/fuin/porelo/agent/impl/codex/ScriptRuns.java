@@ -7,26 +7,24 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Takes a step's script out of a workflow and runs it with bash, so a test proves what the step
- * does rather than that its text is there.
+ * Runs a script with bash, so a test proves what the script does rather than that its text is
+ * there.
  */
-final class WorkflowSteps {
+final class ScriptRuns {
 
-    /** Long enough for any step script run against stubs, short enough to fail a hang quickly. */
+    /** Long enough for any script run against stubs, short enough to fail a hang quickly. */
     static final Duration LIMIT = Duration.ofSeconds(30);
 
-    private WorkflowSteps() {
+    private ScriptRuns() {
         throw new UnsupportedOperationException("Utility class");
     }
 
     /**
-     * How a step's script ended.
+     * How a script ended.
      *
      * @param exit Its exit code.
      * @param output What it wrote to standard output and standard error, together.
@@ -34,51 +32,10 @@ final class WorkflowSteps {
     record Run(int exit, String output) {}
 
     /**
-     * Returns the run block of each step with the given name, its indentation removed.
-     *
-     * @param workflow File name under {@code .github/workflows}.
-     * @param name The step's {@code name:}.
-     * @return One script per step of that name, in the order of the file.
-     * @throws IOException The workflow cannot be read.
-     */
-    static List<String> scripts(final String workflow, final String name) throws IOException {
-        final List<String> lines =
-                Files.readAllLines(
-                        RepositoryDocuments.root().resolve(".github/workflows").resolve(workflow));
-        final List<String> result = new ArrayList<>();
-        for (int i = 0; i < lines.size(); i++) {
-            if (!lines.get(i).strip().equals("- name: " + name)) {
-                continue;
-            }
-            int j = i + 1;
-            while (!lines.get(j).strip().equals("run: |")) {
-                j++;
-            }
-            final int key = indentOf(lines.get(j));
-            final StringBuilder script = new StringBuilder();
-            int body = -1;
-            for (int k = j + 1;
-                    k < lines.size() && (lines.get(k).isBlank() || indentOf(lines.get(k)) > key);
-                    k++) {
-                if (lines.get(k).isBlank()) {
-                    script.append('\n');
-                    continue;
-                }
-                if (body < 0) {
-                    body = indentOf(lines.get(k));
-                }
-                script.append(lines.get(k).substring(body)).append('\n');
-            }
-            result.add(script.toString());
-        }
-        return result;
-    }
-
-    /**
      * Runs a script with bash in a directory, with the given variables added to the environment,
      * and fails when it has not ended within the limit.
      *
-     * @param script The step's script.
+     * @param script The script.
      * @param dir Its working directory, which also holds the script and its output.
      * @param env Variables added to the environment, replacing one of the same name.
      * @param limit How long it may run.
@@ -110,11 +67,7 @@ final class WorkflowSteps {
             process.waitFor();
         }
         final String output = Files.readString(log, StandardCharsets.UTF_8);
-        assertThat(ended).as("the step ends within %s; it wrote:%n%s", limit, output).isTrue();
+        assertThat(ended).as("the script ends within %s; it wrote:%n%s", limit, output).isTrue();
         return new Run(process.exitValue(), output);
-    }
-
-    private static int indentOf(final String line) {
-        return line.length() - line.stripLeading().length();
     }
 }

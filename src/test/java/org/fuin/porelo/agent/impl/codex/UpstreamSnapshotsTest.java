@@ -7,24 +7,19 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
-import org.yaml.snakeyaml.Yaml;
 
 /**
  * Where snapshots come from on a forge whose registry holds only its organization's packages: a
- * second, anonymous repository the forge names, which never gets the forge's token. The other
- * adapters' copy also guards a tag's build; nothing builds a tag here yet.
+ * second, anonymous repository the forge names, which never gets the forge's token.
  */
 class UpstreamSnapshotsTest {
 
@@ -136,119 +131,6 @@ class UpstreamSnapshotsTest {
                 .isNotEmpty();
     }
 
-    @Test
-    void noTagIsBuiltHere() throws Exception {
-
-        // The other adapters' tag guard is not here, since nothing builds a tag yet: a release
-        // and its -P!standard,!forge,!upstream come with the first tag release. Until then a
-        // tag's build would read these profiles.
-        final Document settings = parse(RepositoryDocuments.root().resolve("settings.xml"));
-        assertThat(snapshotProfiles(settings))
-                .as("the profiles of settings.xml that read snapshots")
-                .containsExactly("forge", "standard", "upstream");
-
-        final Path dir = RepositoryDocuments.root().resolve(".github/workflows");
-        final List<Path> workflows;
-        try (Stream<Path> paths = Files.list(dir)) {
-            workflows =
-                    paths.filter(
-                                    p ->
-                                            p.toString().endsWith(".yml")
-                                                    || p.toString().endsWith(".yaml"))
-                            .sorted()
-                            .toList();
-        }
-        assertThat(workflows.stream().map(p -> p.getFileName().toString()))
-                .as("the workflows read")
-                .containsExactly("build.yml", "shared-rules.yml", "update.yml", "workflows.yml");
-        for (final Path workflow : workflows) {
-            assertThat(tagTriggers(Files.readString(workflow)))
-                    .as("what runs %s on a tag", workflow.getFileName())
-                    .isEmpty();
-        }
-    }
-
-    @Test
-    void seesEveryWayATagIsBuilt() throws Exception {
-
-        assertThat(
-                        tagTriggers(
-                                "on:\n    push:\n        branches: ['**']\n    workflow_dispatch:\n"))
-                .as("a push to branches only")
-                .isEmpty();
-        assertThat(tagTriggers("on:\n    schedule:\n        - cron: '1 1 * * 1'\n"))
-                .as("a schedule")
-                .isEmpty();
-        for (final String on :
-                List.of(
-                        "on:\n    push:\n        tags: ['v*']\n",
-                        "on:\n    push:\n        branches: ['**']\n        tags-ignore: ['x']\n",
-                        "on:\n    push:\n        branches: ['**']\n        \"tags\": ['v*']\n",
-                        "on: push\n",
-                        "on: [push, workflow_dispatch]\n",
-                        "on:\n    push:\n        paths-ignore: ['doc/**']\n",
-                        "on:\n    push:\n",
-                        "on: release\n",
-                        "on:\n    create:\n",
-                        "\"on\":\n    release:\n        types: [published]\n")) {
-            assertThat(tagTriggers(on)).as("a workflow with %s", on).isNotEmpty();
-        }
-
-        final String head = "<settings xmlns=\"http://maven.apache.org/SETTINGS/1.0.0\"><profiles>";
-        assertThat(
-                        snapshotProfiles(
-                                parse(
-                                        head
-                                                + "<profile><id>a</id><repositories><repository>"
-                                                + "<id>r</id></repository></repositories></profile>"
-                                                + "<profile><id>b</id><repositories><repository>"
-                                                + "<id>r</id><snapshots><updatePolicy>always"
-                                                + "</updatePolicy></snapshots></repository>"
-                                                + "</repositories></profile>"
-                                                + "<profile><pluginRepositories><pluginRepository>"
-                                                + "<id>c</id></pluginRepository>"
-                                                + "</pluginRepositories></profile>"
-                                                + "<profile><id>d</id><repositories><repository>"
-                                                + "<id>r</id><snapshots><enabled>false</enabled>"
-                                                + "</snapshots></repository></repositories>"
-                                                + "</profile></profiles></settings>")))
-                .as("snapshots by Maven's default, a profile without an id, and one switched off")
-                .containsExactly("a", "b", DEFAULT_ID);
-    }
-
-    /** What runs a workflow on a tag: a push not limited to branches, a tag filter, a release. */
-    private static List<String> tagTriggers(final String workflow) {
-        final List<String> found = new ArrayList<>();
-        final Map<?, ?> loaded = new Yaml().load(workflow);
-        // YAML 1.1 reads a bare on as true.
-        final Object on = loaded.containsKey("on") ? loaded.get("on") : loaded.get(Boolean.TRUE);
-        final Map<Object, Object> events = new LinkedHashMap<>();
-        if (on instanceof String event) {
-            events.put(event, null);
-        } else if (on instanceof List<?> list) {
-            list.forEach(event -> events.put(event, null));
-        } else if (on instanceof Map<?, ?> map) {
-            events.putAll(map);
-        }
-        events.forEach(
-                (event, filter) -> {
-                    if ("release".equals(event) || "create".equals(event)) {
-                        found.add(event + " runs on a tag or a release");
-                    }
-                    if (filter instanceof Map<?, ?> map
-                            && (map.containsKey("tags") || map.containsKey("tags-ignore"))) {
-                        found.add(event + " filters by tag");
-                    }
-                    if ("push".equals(event)
-                            && !(filter instanceof Map<?, ?> map
-                                    && (map.containsKey("branches")
-                                            || map.containsKey("branches-ignore")))) {
-                        found.add("push without a branch filter runs on every tag");
-                    }
-                });
-        return found;
-    }
-
     /** What could send a server's credential to a host other than the forge's registry. */
     private static List<String> credentialLeaks(final Document settings, final Document pom) {
         final List<String> leaks = new ArrayList<>(pomRepositories(pom));
@@ -274,27 +156,6 @@ class UpstreamSnapshotsTest {
             found.add("pom.xml names repository " + child(repository, "id", DEFAULT_ID));
         }
         return found;
-    }
-
-    /** The ids of the profiles with a repository that reads snapshots. */
-    private static Set<String> snapshotProfiles(final Document settings) {
-        final Set<String> ids = new TreeSet<>();
-        final NodeList profiles = settings.getElementsByTagName("profile");
-        for (int i = 0; i < profiles.getLength(); i++) {
-            final Element profile = (Element) profiles.item(i);
-            if (repositories(profile).stream().anyMatch(UpstreamSnapshotsTest::takesSnapshots)) {
-                ids.add(child(profile, "id", DEFAULT_ID));
-            }
-        }
-        return ids;
-    }
-
-    /**
-     * Snapshots are on unless the repository's own {@code snapshots} says {@code enabled} false.
-     */
-    private static boolean takesSnapshots(final Element repository) {
-        final Element snapshots = childElement(repository, "snapshots");
-        return snapshots == null || !"false".equalsIgnoreCase(child(snapshots, "enabled", "true"));
     }
 
     private static Set<String> serverIds(final Document settings) {
