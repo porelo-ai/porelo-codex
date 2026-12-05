@@ -21,7 +21,7 @@ package inspection instead. No Maven verification or shared check is exempted.
 Use a shell-only task with no model credential. The measured task limits are 5 GiB of memory,
 two CPUs and 4,096 processes. Run `./mvnw -B -s settings.xml verify`, resolve `-Pci-tools`,
 run the shared document checks, then run `-Pnative,dist verify`, whose check of the fetched
-artifacts runs with it, with an explicit local snapshot counter and the documents profile.
+artifacts runs with it, with an explicit local snapshot counter.
 Keep packaging online so the bill of materials is produced, inspect both native packages and
 the fetched components, and remove only the test's task, project, images and checkout.
 The real-task build and retained GitHub package artifacts establish the build-image acceptance;
