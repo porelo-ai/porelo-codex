@@ -16,9 +16,8 @@ Depends: porelo (>= [[porelo.minimum.version]]), porelo-agent-protocol (= [[agen
 # person can choose. The name is Porelo's.
 Provides: porelo-agent
 Description: [[description]] [[agent.cli.version]]
- Installs into /usr/libexec/porelo/agents, where the porelo binary looks for
- agents. Nothing needs to be registered: porelo scans that directory and asks
- whatever it finds to describe itself, so installing this package is enough.
+ Installs as /usr/libexec/porelo/adapters/codex/adapter, found by Porelo by
+ its describe. Nothing needs to be registered.
  .
  Codex CLI is https://github.com/openai/codex, invoked as "codex". Its image
  installs both the CLI and its code-mode host from verified pinned archives.
