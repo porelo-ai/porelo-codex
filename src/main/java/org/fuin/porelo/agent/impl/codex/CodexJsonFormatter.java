@@ -1,8 +1,12 @@
 package org.fuin.porelo.agent.impl.codex;
 
+import static java.util.Objects.requireNonNullElse;
+
 import java.util.Map;
 import org.fuin.porelo.agent.api.AgentEnd;
 import org.fuin.porelo.agent.api.LogFormatter;
+import org.fuin.porelo.agent.support.LogText;
+import org.fuin.porelo.agent.support.LogText.TrueText;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,7 +16,6 @@ import org.jspecify.annotations.Nullable;
  * still shows as it came.
  */
 public final class CodexJsonFormatter implements LogFormatter {
-    private static final int MAX_CODE_POINTS = 300;
 
     /** {@inheritDoc} */
     @Override
@@ -62,7 +65,8 @@ public final class CodexJsonFormatter implements LogFormatter {
                                     + label(text(item, "server", "?"))
                                     + "/"
                                     + label(text(item, "tool", "?"));
-                    case "web_search" -> "[search] " + cut(oneLine(text(item, "query", "")));
+                    case "web_search" ->
+                            "[search] " + LogText.cut(LogText.oneLine(text(item, "query", "")));
                     case "todo_list" ->
                             item.get("items") instanceof java.util.List<?> items
                                     ? "[todo] " + count(items.size(), "item")
@@ -82,10 +86,11 @@ public final class CodexJsonFormatter implements LogFormatter {
     /** A command by its first line, a sign that it has more, and its exit code when it has one. */
     private static String command(Map<?, ?> item) {
         final String command = text(item, "command", "");
-        final String first = firstLine(command);
+        final String first = requireNonNullElse(LogText.firstLine(command), command.strip());
         return "[command] "
-                + cut(oneLine(first))
-                + (command.strip().lines().count() > 1 ? " …" : "")
+                + LogText.cut(LogText.oneLine(first))
+                // Split as LogText.firstLine splits, so a Unicode line break is counted too.
+                + (command.strip().split("\\R").length > 1 ? " …" : "")
                 + (item.get("exit_code") instanceof Number exit
                         ? " (exit " + number(exit) + ")"
                         : "");
@@ -105,7 +110,7 @@ public final class CodexJsonFormatter implements LogFormatter {
         if (paths.isEmpty()) {
             return "a file";
         }
-        return cut(oneLine(paths.getFirst()))
+        return LogText.cut(LogText.oneLine(paths.getFirst()))
                 + (paths.size() > 1 ? " and " + (paths.size() - 1) + " more" : "");
     }
 
@@ -116,8 +121,8 @@ public final class CodexJsonFormatter implements LogFormatter {
     private static boolean failed(Map<?, ?> item) {
         return failure(item.get("status"))
                 || item.get("exit_code") instanceof Number exit && exit.doubleValue() != 0
-                || marked(item.get("is_error"))
-                || marked(item.get("isError"))
+                || LogText.marked(item.get("is_error"), TrueText.EXACT)
+                || LogText.marked(item.get("isError"), TrueText.EXACT)
                 || carries(item.get("error"));
     }
 
@@ -141,8 +146,8 @@ public final class CodexJsonFormatter implements LogFormatter {
         } else {
             return null;
         }
-        return cut(
-                oneLine(
+        return LogText.cut(
+                LogText.oneLine(
                         String.join(
                                 " | ",
                                 said.lines()
@@ -157,19 +162,7 @@ public final class CodexJsonFormatter implements LogFormatter {
      * cannot close the mark and open another.
      */
     private static String label(String name) {
-        return cut(oneLine(name.replaceAll("[\\[\\]]", " ")));
-    }
-
-    /** Cuts a part of a line on a code point, so what follows it is never cut away with it. */
-    private static String cut(String text) {
-        return text.codePointCount(0, text.length()) > MAX_CODE_POINTS
-                ? text.substring(0, text.offsetByCodePoints(0, MAX_CODE_POINTS)) + "…"
-                : text;
-    }
-
-    /** The first line of a text that is not blank; the text itself when it has none. */
-    private static String firstLine(String text) {
-        return text.lines().filter(line -> !line.isBlank()).findFirst().orElse(text).strip();
+        return LogText.cut(LogText.oneLine(name.replaceAll("[\\[\\]]", " ")));
     }
 
     private static String count(long n, String thing) {
@@ -206,15 +199,15 @@ public final class CodexJsonFormatter implements LogFormatter {
                 names(event.get("type"), "error", "fail", "fatal", "exception")
                         || names(event.get("level"), "error", "fatal")
                         || failure(event.get("status"))
-                        || marked(event.get("is_error"))
-                        || marked(event.get("isError"))
+                        || LogText.marked(event.get("is_error"), TrueText.EXACT)
+                        || LogText.marked(event.get("isError"), TrueText.EXACT)
                         || carries(event.get("error"));
         final boolean warning =
                 names(event.get("type"), "warn") || names(event.get("level"), "warn");
         if (!error && !warning) {
             return null;
         }
-        return printable((error ? "[error] " : "[warning] ") + oneLine(troubleText(event)));
+        return printable((error ? "[error] " : "[warning] ") + LogText.oneLine(troubleText(event)));
     }
 
     private static boolean names(@Nullable Object value, String... words) {
@@ -233,10 +226,6 @@ public final class CodexJsonFormatter implements LogFormatter {
     private static boolean failure(@Nullable Object status) {
         return status instanceof String text
                 && FAILED.contains(text.strip().toLowerCase(java.util.Locale.ROOT));
-    }
-
-    private static boolean marked(@Nullable Object value) {
-        return Boolean.TRUE.equals(value) || "true".equals(value);
     }
 
     /**
@@ -277,16 +266,6 @@ public final class CodexJsonFormatter implements LogFormatter {
         return value instanceof String text && !text.isBlank() ? text.strip() : null;
     }
 
-    /**
-     * Folds a message onto one line, so a line break in it - a Unicode separator included - cannot
-     * pass for a line of the log, and drops the invisible marks that turn text around.
-     */
-    private static String oneLine(String text) {
-        return text.replaceAll("\\p{Cf}", "")
-                .replaceAll("[\\s\\u0085\\u2028\\u2029]+", " ")
-                .strip();
-    }
-
     static String text(Map<?, ?> map, String key, String fallback) {
         return map.get(key) instanceof String value && !value.isBlank() ? value : fallback;
     }
@@ -304,7 +283,7 @@ public final class CodexJsonFormatter implements LogFormatter {
         final StringBuilder clean = new StringBuilder();
         text.codePoints()
                 .filter(value -> !Character.isISOControl(value) || value == '\n' || value == '\t')
-                .limit(MAX_CODE_POINTS)
+                .limit(LogText.LIMIT)
                 .forEach(clean::appendCodePoint);
         return clean.toString();
     }

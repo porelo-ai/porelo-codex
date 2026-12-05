@@ -243,6 +243,14 @@ class CodexJsonFormatterTest {
     }
 
     @Test
+    void aCommandSplitByAUnicodeLineBreakSaysItHasMore() {
+        assertThat(command("\"echo marker\\u2028echo hidden\"", "0", "\"completed\"", "\"x\""))
+                .as("the first line shown, and a sign that the command goes on")
+                .contains("echo marker", " …")
+                .doesNotContain("echo hidden");
+    }
+
+    @Test
     void aCommandShowsItsFirstLineAndItsFailure() {
         assertThat(command("\"/bin/bash -lc \\\"ls\\ncat a\\\"\"", "0", "\"completed\"", "\"x\""))
                 .as("a command that succeeded, by its first line")

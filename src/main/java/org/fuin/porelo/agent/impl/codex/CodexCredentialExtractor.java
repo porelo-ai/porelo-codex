@@ -1,14 +1,8 @@
 package org.fuin.porelo.agent.impl.codex;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
@@ -16,6 +10,7 @@ import java.util.regex.Pattern;
 import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.Credential;
 import org.fuin.porelo.agent.api.CredentialExtractor;
+import org.fuin.porelo.agent.support.BoundedFiles;
 import org.fuin.porelo.wire.Json;
 import org.fuin.porelo.wire.JsonException;
 import org.jspecify.annotations.Nullable;
@@ -56,24 +51,10 @@ public final class CodexCredentialExtractor implements CredentialExtractor {
     @Override
     public Optional<Credential> extract(Path configDirectory) {
         final Path file = configDirectory.resolve(AUTH_FILE);
-        final byte[] bytes;
-        try {
-            final BasicFileAttributes attributes =
-                    Files.readAttributes(
-                            file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-            if (!attributes.isRegularFile()) {
-                throw new AgentException("Codex auth.json must be a regular file, not a link");
-            }
-            try (InputStream input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
-                bytes = input.readNBytes(MAX_BYTES + 1);
-            }
-        } catch (NoSuchFileException exception) {
+        final byte[] bytes =
+                BoundedFiles.requireRegular(file, MAX_BYTES, "Codex auth.json").orElse(null);
+        if (bytes == null) {
             return Optional.empty();
-        } catch (IOException exception) {
-            throw new AgentException("Cannot read Codex auth.json");
-        }
-        if (bytes.length > MAX_BYTES) {
-            throw new AgentException("Codex auth.json exceeds the one-mebibyte collection limit");
         }
         final Map<?, ?> root = object(new String(bytes, StandardCharsets.UTF_8));
         if (!"chatgpt".equals(root.get("auth_mode"))

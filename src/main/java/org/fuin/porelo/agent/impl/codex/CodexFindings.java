@@ -1,13 +1,8 @@
 package org.fuin.porelo.agent.impl.codex;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,8 +15,8 @@ import org.fuin.porelo.agent.api.Finding;
 import org.fuin.porelo.agent.api.Finding.Kind;
 import org.fuin.porelo.agent.api.Finding.SignedIn;
 import org.fuin.porelo.agent.api.Finding.What;
-import org.fuin.porelo.wire.Json;
-import org.fuin.porelo.wire.JsonException;
+import org.fuin.porelo.agent.support.BoundedFiles;
+import org.fuin.porelo.agent.support.ConfigJsonFile;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -68,12 +63,12 @@ final class CodexFindings implements Finder {
     }
 
     private static void findKeyring(final Path config, final List<Finding> findings) {
-        final Bounded file = Bounded.read(config);
-        switch (file.state()) {
+        final BoundedFiles.Content file = BoundedFiles.readRegular(config, MAX_BYTES);
+        switch (file.outcome()) {
             case ABSENT -> {
                 return;
             }
-            case UNREADABLE -> {
+            case LINK, NOT_REGULAR, TOO_LARGE, UNREADABLE -> {
                 findings.add(cannotSay(config));
                 return;
             }
@@ -94,7 +89,8 @@ final class CodexFindings implements Finder {
     }
 
     private static void findAuthFile(final Path directory, final List<Finding> findings) {
-        final AuthFile file = AuthFile.read(directory.resolve(CodexCredentialExtractor.AUTH_FILE));
+        final ConfigJsonFile file =
+                readAuthFile(directory.resolve(CodexCredentialExtractor.AUTH_FILE));
         switch (file.state()) {
             case ABSENT -> {}
             case UNREADABLE -> findings.add(cannotSay(file.path()));
@@ -114,6 +110,11 @@ final class CodexFindings implements Finder {
             }
             case BROKEN -> findings.add(notSignedIn(file.path()));
         }
+    }
+
+    /** Reads {@code auth.json} as the extractor does: a link or an oversized file is not read. */
+    static ConfigJsonFile readAuthFile(final Path path) {
+        return ConfigJsonFile.read(ConfigJsonFile.Reader.bounded(MAX_BYTES), path);
     }
 
     /** The shape the extractor reads: a ChatGPT sign-in with an access token to send. */
@@ -148,73 +149,5 @@ final class CodexFindings implements Finder {
 
     private static boolean isSet(final @Nullable Object value) {
         return value instanceof String text && !text.isBlank();
-    }
-
-    /** {@code auth.json}, read once as the extractor reads it; a value never leaves this class. */
-    record AuthFile(Path path, State state, Map<?, ?> root) {
-
-        enum State {
-            ABSENT,
-            UNREADABLE,
-            BROKEN,
-            OBJECT
-        }
-
-        /** A link or an oversized file is not read, as the extractor reads neither. */
-        static AuthFile read(final Path path) {
-            final Bounded file = Bounded.read(path);
-            switch (file.state()) {
-                case ABSENT -> {
-                    return new AuthFile(path, State.ABSENT, Map.of());
-                }
-                case UNREADABLE -> {
-                    return new AuthFile(path, State.UNREADABLE, Map.of());
-                }
-                case READ -> {}
-            }
-            try {
-                return Json.parse(new String(file.bytes(), StandardCharsets.UTF_8))
-                                instanceof Map<?, ?> map
-                        ? new AuthFile(path, State.OBJECT, map)
-                        : new AuthFile(path, State.BROKEN, Map.of());
-            } catch (JsonException ex) {
-                return new AuthFile(path, State.BROKEN, Map.of());
-            }
-        }
-    }
-
-    /**
-     * A file of this directory, read only where it is itself a regular file of at most {@code
-     * MAX_BYTES}: a link, dangling or not, and anything larger cannot be read, as the extractor
-     * reads neither.
-     */
-    private record Bounded(State state, byte[] bytes) {
-
-        enum State {
-            ABSENT,
-            UNREADABLE,
-            READ
-        }
-
-        static Bounded read(final Path path) {
-            final byte[] bytes;
-            try {
-                if (!Files.readAttributes(
-                                path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)
-                        .isRegularFile()) {
-                    return new Bounded(State.UNREADABLE, new byte[0]);
-                }
-                try (InputStream input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
-                    bytes = input.readNBytes(MAX_BYTES + 1);
-                }
-            } catch (NoSuchFileException ex) {
-                return new Bounded(State.ABSENT, new byte[0]);
-            } catch (IOException ex) {
-                return new Bounded(State.UNREADABLE, new byte[0]);
-            }
-            return bytes.length > MAX_BYTES
-                    ? new Bounded(State.UNREADABLE, new byte[0])
-                    : new Bounded(State.READ, bytes);
-        }
     }
 }

@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import org.fuin.porelo.agent.api.Finding;
 import org.fuin.porelo.agent.api.Finding.SignedIn;
 import org.fuin.porelo.agent.api.Finding.What;
+import org.fuin.porelo.agent.support.ConfigJsonFile;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -60,7 +61,7 @@ record CodexSignInFacts(
                 .filter(finding -> Path.of(finding.path()).normalize().equals(auth))
                 .map(
                         finding -> {
-                            final CodexFindings.AuthFile file = CodexFindings.AuthFile.read(auth);
+                            final ConfigJsonFile file = CodexFindings.readAuthFile(auth);
                             return new CodexSignInFacts(
                                     finding, account(file.root()), null, changed(auth));
                         })
