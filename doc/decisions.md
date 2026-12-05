@@ -162,7 +162,7 @@ registry does not hold come from. On a forge Sonatype is so asked beside its reg
 snapshot of `main` on Sonatype can shadow one the forge published from a branch, and a forge that cannot reach
 Sonatype waits on it; on GitHub the forge's repository is Sonatype itself and unfiltered. Accepted with the filter, by
 the coordinator on 2026-11-12. The upstream repository's id has no `<server>`, so no token is sent there;
-`UpstreamSnapshotsTest` fails when any repository other than the forge's would get its credential. Nothing builds a
+porelo-release's `check-upstream-snapshots` fails when any repository other than the forge's would get its credential. Nothing builds a
 tag here yet, so the guard the other adapters carry, a tag's `-P!standard,!forge,!upstream`, comes with
 this repository's first tag release.
 
