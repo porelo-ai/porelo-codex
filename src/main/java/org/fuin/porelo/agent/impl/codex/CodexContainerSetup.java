@@ -1,20 +1,17 @@
 package org.fuin.porelo.agent.impl.codex;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.ContainerFile;
 import org.fuin.porelo.agent.api.ContainerSetup;
 import org.fuin.porelo.agent.api.SetupContext;
+import org.fuin.porelo.agent.support.ContainerSetupChecks;
 import org.fuin.porelo.wire.Json;
 import org.fuin.porelo.wire.LimitFactors;
 
@@ -36,7 +33,7 @@ import org.fuin.porelo.wire.LimitFactors;
  * shell.
  */
 public final class CodexContainerSetup implements ContainerSetup {
-    private static final Pattern BEARER = Pattern.compile("[A-Za-z0-9._~+/-]+=*");
+    private static final ContainerSetupChecks CHECKS = new ContainerSetupChecks("Codex");
 
     static final String CONFIG = "/home/agent/.codex/config.toml";
     static final String HOOKS = "/home/agent/.codex/hooks.json";
@@ -49,9 +46,6 @@ public final class CodexContainerSetup implements ContainerSetup {
             "cat >/dev/null; printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\","
                     + "\"permissionDecision\":\"deny\","
                     + "\"permissionDecisionReason\":\"this task allows no subagents\"}}'";
-
-    /** How long the deny hook may take on a machine of ordinary speed. */
-    private static final Duration HOOK_TIMEOUT = Duration.ofSeconds(10);
 
     private final long timeoutSeconds;
 
@@ -66,8 +60,7 @@ public final class CodexContainerSetup implements ContainerSetup {
      * @param limits The factors; the deny hook's timeout follows {@code machines}.
      */
     public CodexContainerSetup(LimitFactors limits) {
-        // The hook file takes whole seconds; rounded up, so a factor never shortens the default.
-        timeoutSeconds = Math.ceilDiv(limits.machines(HOOK_TIMEOUT).toMillis(), 1000L);
+        timeoutSeconds = ContainerSetupChecks.hookTimeoutSeconds(limits);
     }
 
     /**
@@ -131,12 +124,9 @@ public final class CodexContainerSetup implements ContainerSetup {
                     context.subagents(),
                     ContainerFile.of(CONFIG, settings(toml, context.subagents()).write()));
         }
-        validateEndpoint(context.endpoint());
-        if (!BEARER.matcher(context.token()).matches()) {
-            throw new AgentException(
-                    "Codex needs a nonempty bearer task token without unsafe characters");
-        }
-        final String workspace = trustedWorkspace(context.workspace());
+        CHECKS.endpoint(context.endpoint());
+        CHECKS.token(context.token());
+        final String workspace = CHECKS.trustedWorkspace(context.workspace());
         toml.value("model_provider", "broker")
                 .table("model_providers", "broker")
                 .value("name", "Task broker")
@@ -150,38 +140,5 @@ public final class CodexContainerSetup implements ContainerSetup {
         return withHook(
                 context.subagents(),
                 ContainerFile.secret(CONFIG, settings(toml, context.subagents()).write()));
-    }
-
-    private static String trustedWorkspace(String workspace) {
-        if (!workspace.startsWith("/")
-                || workspace.chars().anyMatch(Character::isISOControl)
-                || List.of(workspace.substring(1).split("/", -1)).stream()
-                        .anyMatch(
-                                part -> part.isEmpty() || part.equals(".") || part.equals(".."))) {
-            throw new AgentException(
-                    "Codex needs an absolute, normalized, non-root task workspace");
-        }
-        return workspace;
-    }
-
-    private static void validateEndpoint(String endpoint) {
-        try {
-            final URI uri = new URI(endpoint);
-            if (!("http".equalsIgnoreCase(uri.getScheme())
-                            || "https".equalsIgnoreCase(uri.getScheme()))
-                    || uri.getHost() == null
-                    || uri.getRawUserInfo() != null
-                    || uri.getRawQuery() != null
-                    || uri.getRawFragment() != null
-                    || uri.getPort() == 0
-                    || uri.getPort() > 65535
-                    || endpoint.chars()
-                            .anyMatch(c -> c < 0x21 || c > 0x7e || c == '"' || c == '\\')) {
-                throw new AgentException("Codex needs a plain HTTP or HTTPS broker endpoint");
-            }
-        } catch (URISyntaxException exception) {
-            // URI diagnostics repeat input that may contain credentials or injected configuration.
-            throw new AgentException("Codex needs a plain HTTP or HTTPS broker endpoint");
-        }
     }
 }
