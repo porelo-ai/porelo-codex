@@ -29,6 +29,10 @@ Porelo calls no function the describe leaves out, and refuses an agent describin
 - **Its temporary plaintext-file exposure** is limited to the
   [accepted login collection route](https://github.com/porelo-ai/porelo-codex/blob/main/doc/decisions.md#login-collection),
   not ordinary tasks.
+- **`porelo vault import codex --provider chatgpt` copies the ChatGPT sign-in Codex holds** as the ChatGPT
+  record, `oauth`, with its end and the account id a call carries. Porelo never renews an import: the copy shares
+  its refresh token with Codex's own session, which a renewal would end, so the record keeps neither that token
+  nor the renewal client. Import again, or sign in with `porelo vault login codex`, once it ends.
 
 ## What has passed
 
