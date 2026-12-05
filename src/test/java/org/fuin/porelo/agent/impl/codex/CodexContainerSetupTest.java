@@ -21,6 +21,45 @@ class CodexContainerSetupTest {
     private final CodexAgent agent = new CodexAgent();
 
     @Test
+    void aTypicalSetupKeepsTheCompleteConfiguration() {
+        final ContainerFile config =
+                files("phantom_credential-123", "http://broker.example:43121/custom/v1").getFirst();
+        assertThat(config.content())
+                .as("writing TOML must preserve routing, workspace trust and hook trust")
+                .isEqualTo(
+                        """
+                        model_provider = "broker"
+
+                        [model_providers.broker]
+                        name = "Task broker"
+                        base_url = "http://broker.example:43121/custom/v1"
+                        experimental_bearer_token = "phantom_credential-123"
+                        wire_api = "responses"
+                        requires_openai_auth = false
+                        supports_websockets = false
+
+                        [projects."/workspace"]
+                        trust_level = "trusted"
+
+                        [skills]
+                        include_instructions = false
+
+                        [hooks.state."/home/agent/.codex/hooks.json:pre_tool_use:0:0"]
+                        trusted_hash = "sha256:8c865e67cea45239b854f325aa9fa6ca5ef12f5a1e2a32f2043cae94fd803511"
+                        """);
+    }
+
+    @Test
+    void malformedUnicodeCannotProduceAnInvalidWorkspaceKey() {
+        for (final String workspace : new String[] {"/work/marker\ud800", "/work/marker\udc00"}) {
+            assertThatThrownBy(() -> files("phantom", "http://broker.example/v1", workspace))
+                    .as("invalid Unicode must be refused without disclosing the path")
+                    .isInstanceOf(AgentException.class)
+                    .hasMessageNotContaining("marker");
+        }
+    }
+
+    @Test
     void brokeredTasksUseOnlyTheSuppliedEndpointAndPhantomToken() {
         final String endpoint = "http://broker.example:43121/custom/v1";
         final List<ContainerFile> files = files("phantom_credential-123", endpoint);

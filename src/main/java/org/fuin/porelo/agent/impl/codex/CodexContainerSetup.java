@@ -50,8 +50,6 @@ public final class CodexContainerSetup implements ContainerSetup {
                     + "\"permissionDecision\":\"deny\","
                     + "\"permissionDecisionReason\":\"this task allows no subagents\"}}'";
 
-    private static final String HIDDEN_SKILLS = "[skills]\ninclude_instructions = false\n\n";
-
     /** How long the deny hook may take on a machine of ordinary speed. */
     private static final Duration HOOK_TIMEOUT = Duration.ofSeconds(10);
 
@@ -101,9 +99,10 @@ public final class CodexContainerSetup implements ContainerSetup {
         return Json.write(Map.of("hooks", Map.of("PreToolUse", List.of(group))));
     }
 
-    private String subagentSettings(int subagents) {
+    private TomlWriter settings(TomlWriter toml, int subagents) {
+        toml.table("skills").value("include_instructions", false);
         if (subagents > 0) {
-            return "[agents]\nmax_concurrent_threads_per_session = " + subagents + "\n";
+            return toml.table("agents").value("max_concurrent_threads_per_session", subagents);
         }
         final byte[] digest;
         try {
@@ -113,8 +112,8 @@ public final class CodexContainerSetup implements ContainerSetup {
         } catch (NoSuchAlgorithmException exception) {
             throw new AgentException("This runtime has no SHA-256");
         }
-        return "[hooks.state.\"%s:pre_tool_use:0:0\"]\ntrusted_hash = \"sha256:%s\"\n"
-                .formatted(HOOKS, HexFormat.of().formatHex(digest));
+        return toml.table("hooks", "state", HOOKS + ":pre_tool_use:0:0")
+                .value("trusted_hash", "sha256:" + HexFormat.of().formatHex(digest));
     }
 
     private List<ContainerFile> withHook(int subagents, ContainerFile config) {
@@ -126,9 +125,11 @@ public final class CodexContainerSetup implements ContainerSetup {
     /** {@inheritDoc} */
     @Override
     public List<ContainerFile> files(SetupContext context) {
-        final String settings = HIDDEN_SKILLS + subagentSettings(context.subagents());
+        final TomlWriter toml = new TomlWriter();
         if (context.endpoint().isEmpty() && context.token().isEmpty()) {
-            return withHook(context.subagents(), ContainerFile.of(CONFIG, settings));
+            return withHook(
+                    context.subagents(),
+                    ContainerFile.of(CONFIG, settings(toml, context.subagents()).write()));
         }
         validateEndpoint(context.endpoint());
         if (!BEARER.matcher(context.token()).matches()) {
@@ -136,25 +137,19 @@ public final class CodexContainerSetup implements ContainerSetup {
                     "Codex needs a nonempty bearer task token without unsafe characters");
         }
         final String workspace = trustedWorkspace(context.workspace());
-        final String config =
-                """
-                model_provider = "broker"
-
-                [model_providers.broker]
-                name = "Task broker"
-                base_url = "%s"
-                experimental_bearer_token = "%s"
-                wire_api = "responses"
-                requires_openai_auth = false
-                supports_websockets = false
-
-                [projects."%s"]
-                trust_level = "trusted"
-                """
-                                .formatted(context.endpoint(), context.token(), workspace)
-                        + "\n"
-                        + settings;
-        return withHook(context.subagents(), ContainerFile.secret(CONFIG, config));
+        toml.value("model_provider", "broker")
+                .table("model_providers", "broker")
+                .value("name", "Task broker")
+                .value("base_url", context.endpoint())
+                .value("experimental_bearer_token", context.token())
+                .value("wire_api", "responses")
+                .value("requires_openai_auth", false)
+                .value("supports_websockets", false)
+                .table("projects", workspace)
+                .value("trust_level", "trusted");
+        return withHook(
+                context.subagents(),
+                ContainerFile.secret(CONFIG, settings(toml, context.subagents()).write()));
     }
 
     private static String trustedWorkspace(String workspace) {
@@ -166,7 +161,7 @@ public final class CodexContainerSetup implements ContainerSetup {
             throw new AgentException(
                     "Codex needs an absolute, normalized, non-root task workspace");
         }
-        return workspace.replace("\\", "\\\\").replace("\"", "\\\"");
+        return workspace;
     }
 
     private static void validateEndpoint(String endpoint) {
