@@ -123,7 +123,7 @@ public final class CodexAgent extends YamlAgent {
     /** {@inheritDoc} */
     @Override
     public @Nullable AgentEnd ended(String line) {
-        return CodexJsonFormatter.ended(line);
+        return CodexRunEnd.ended(line);
     }
 
     /** {@inheritDoc} */
