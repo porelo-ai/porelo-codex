@@ -9,6 +9,12 @@
 - **It requires Porelo 0.5.1~snapshot.317 or newer** to read attended session metadata and unattended final
   replies through the published selectors.
 
+## What the agent describes
+
+`porelo-agent-codex describe` answers what Porelo asks of every adapter: the service `agent` on the
+contract Agent 7, the functions it serves and the kinds of credential it takes, `oauth` and `api-key`.
+Porelo calls no function the describe leaves out, and refuses an agent describing another contract version.
+
 ## The providers
 
 - **ChatGPT is the default provider.** The adapter declares device-code login and collects its OAuth record

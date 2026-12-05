@@ -2,20 +2,29 @@ package org.fuin.porelo.agent.impl.codex;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.fuin.porelo.agent.api.AgentContracts;
 import org.fuin.porelo.agent.api.AgentEnd;
 import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.AgentMain;
 import org.fuin.porelo.agent.api.ContainerSetup;
 import org.fuin.porelo.agent.api.CredentialExtractor;
 import org.fuin.porelo.agent.api.Finder;
+import org.fuin.porelo.agent.api.HeadlessFlags;
+import org.fuin.porelo.agent.api.ImageLayer;
 import org.fuin.porelo.agent.api.LogFormatter;
 import org.fuin.porelo.agent.api.RunRequest;
 import org.fuin.porelo.agent.api.ToolEvent;
 import org.fuin.porelo.agent.api.YamlAgent;
 import org.fuin.porelo.wire.LimitFactors;
+import org.fuin.porelo.wire.adapter.AdapterDescription;
 import org.jspecify.annotations.Nullable;
 
-/** Codex CLI's definition and agent protocol entry point. */
+/**
+ * Codex CLI's definition and agent protocol entry point.
+ *
+ * <p>The image layer and headless flags are answered from {@code codex.yaml}. The describe names
+ * every function this class answers, since Porelo calls no other.
+ */
 public final class CodexAgent extends YamlAgent {
 
     private final LimitFactors limits;
@@ -34,6 +43,27 @@ public final class CodexAgent extends YamlAgent {
     @Override
     public CodexAgent withLimits(LimitFactors limits) {
         return new CodexAgent(limits);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public AdapterDescription describe() {
+        return AdapterDescription.of(
+                "codex",
+                List.of(),
+                AdapterDescription.Service.of(
+                        AgentContracts.AGENT,
+                        List.of(CodexCredentialExtractor.OAUTH, "api-key"),
+                        "definition",
+                        "build-command",
+                        "extract-credential",
+                        "find",
+                        "container-setup",
+                        "format-log",
+                        "ended",
+                        "tool-events",
+                        "image-layer",
+                        "headless"));
     }
 
     /** {@inheritDoc} */
@@ -100,6 +130,18 @@ public final class CodexAgent extends YamlAgent {
     @Override
     public List<ToolEvent> toolEvents(String line) {
         return CodexToolEvents.read(line);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public ImageLayer imageLayer() {
+        return definition().imageLayer();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public HeadlessFlags headless() {
+        return definition().headless();
     }
 
     /**
