@@ -17,7 +17,7 @@ class ScriptRunsTest {
 
         // A script stuck on a stub or a prompt would otherwise hold the whole suite until the
         // build's own limit, and say nothing about which script it was.
-        final Duration limit = Duration.ofSeconds(2);
+        final Duration limit = Duration.ofMillis(100);
         final long started = System.nanoTime();
         assertThatThrownBy(() -> ScriptRuns.run("sleep 20\n", dir, Map.of(), limit))
                 .as("a script sleeping past its limit")
@@ -25,7 +25,7 @@ class ScriptRunsTest {
                 .hasMessageContaining("the script ends within");
         assertThat(Duration.ofNanos(System.nanoTime() - started))
                 .as("time until the hanging script was given up")
-                .isLessThan(Duration.ofSeconds(10));
+                .isLessThan(Duration.ofSeconds(2));
     }
 
     @Test

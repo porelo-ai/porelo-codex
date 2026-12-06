@@ -99,6 +99,13 @@ class CodexAgentTest {
     }
 
     @Test
+    void theTelemetryHostIsRefusedAndNothingElse() {
+        assertThat(agent.definition().refusedDomains())
+                .as("Codex's telemetry host is refused at the firewall, and no other host")
+                .containsExactly("ab.chatgpt.com");
+    }
+
+    @Test
     void discoveryNeedsOnlyThePublishedAgentContract() {
         assertThat(AgentRegistry.discover().require("codex").definition().binary())
                 .as("the service descriptor makes the adapter discoverable")
