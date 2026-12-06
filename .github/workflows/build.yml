@@ -244,13 +244,20 @@ jobs:
               run: |
                   set -eu
                   [ -n "${JF_URL:-}" ] || { echo "::error::JF_URL is empty"; exit 1; }
-                  . .github/actions/porelo-fetch/pinned.sh
+                  . .github/scripts/artifactory.sh
                   DEB="$(basename target/*.deb)"
                   PACKAGES="${JF_URL}/artifactory/porelo-dist-deb/dists/snapshots/main/binary-amd64/Packages"
                   tries=0
+                  # art_read follows Artifactory's redirect to its cloud storage, without which the body is empty.
+                  # An index not there yet is waited for; a refused read ends here with Artifactory's answer.
                   while [ "$tries" -lt 20 ]; do
-                      pinned_retry --attempt 60 "the Debian index" \
-                          curl -sSfL --connect-timeout 30 -o target/snapshot-index "$PACKAGES"
+                      read_status=0
+                      ART_ATTEMPT=60 art_read "$PACKAGES" target/snapshot-index || read_status=$?
+                      case "$read_status" in
+                          0) ;;
+                          3) : > target/snapshot-index ;;
+                          *) exit 1 ;;
+                      esac
                       if grep -qF "Filename: pool/main/p/porelo-agent-codex/$DEB" target/snapshot-index; then
                           echo "  OK    the Debian index lists $DEB"
                           exit 0
