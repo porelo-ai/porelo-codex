@@ -129,14 +129,15 @@ The setup consumes only the published agent contract; provider upstreams, header
 and credential renewal remain outside the adapter. The credential extractor reads only the
 CLI-specific login representation.
 
-CI checks the pins, builds the packages and, on a push to main, publishes them to the snapshot channel with
-`artifactory.sh`, the agent adapters' copy of porelo's helper, which bounds every call to Artifactory, prints its answer
-on a refusal, tries no answer, an answer cut off midway, a 5xx, a 408 or a 429 again, and reads the index anonymously
-with `art_read`; the package is believed only once the snapshot index lists its exact file. A release version on main is
-refused before the upload, and there is no tag release yet. The publish step alone receives the publish token; the steps
-that run Maven hold only the read-only package token, which reads a forge's snapshots. The session, waiting and wake
-acceptance runs attended on a local VM, not on a rented machine in CI; a rented acceptance leg, releases and automated
-CLI updates follow as their own issue. Shared release tooling remains the source of pin metadata and bill recording.
+CI checks the pins, builds the packages and, on a push to main or a manual publish from main, publishes them to the
+snapshot channel with `artifactory.sh`, the agent adapters' copy of porelo's helper, which bounds every call to
+Artifactory, prints its answer on a refusal, tries no answer, an answer cut off midway, a 5xx, a 408 or a 429 again, and
+reads the index anonymously with `art_read`; the package is believed only once the snapshot index lists its exact file.
+A release version on main is refused before the upload, and there is no tag release yet. The publish step alone receives
+the publish token; the steps that run Maven hold only the read-only package token, which reads a forge's snapshots. The
+session, waiting and wake acceptance runs attended on a local VM, not on a rented machine in CI; a rented acceptance
+leg, releases and automated CLI updates follow as their own issue. Shared release tooling remains the source of pin
+metadata and bill recording.
 
 The credential name reserved for GitHub live tests is `OPEN_AI_API`: a live-test step receives it
 as an environment variable from the GitHub Actions secret of the same name. The binding belongs
