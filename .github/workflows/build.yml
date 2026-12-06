@@ -187,11 +187,20 @@ jobs:
               env:
                   EVENT: ${{ github.event_name }}
                   REF: ${{ github.ref }}
+                  PUBLISHES: ${{ vars.PORELO_PUBLISH }}
               run: |
                   echo "Not publishing. This run is '$EVENT' on '$REF',"
                   echo "and only a push to main or a dispatch on main with publish_only publishes, on a forge whose PORELO_PUBLISH is true."
-                  echo "The packages were built and tested here"
-                  echo "and attached to this run where the forge publishes; nothing reached Artifactory, so"
+                  if [ "$PUBLISH_ONLY" = true ]; then
+                      echo "The packages were built here without tests (publish_only)"
+                  else
+                      echo "The packages were built and tested here"
+                  fi
+                  if [ "$PUBLISHES" = true ]; then
+                      echo "and attached to this run; nothing reached Artifactory, so"
+                  else
+                      echo "and nothing was attached to this run; nothing reached Artifactory, so"
+                  fi
                   echo "'apt' will still offer whatever was published last."
 
             - name: Only a snapshot is published

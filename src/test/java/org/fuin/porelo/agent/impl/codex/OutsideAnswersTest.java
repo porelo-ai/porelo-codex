@@ -71,6 +71,42 @@ class OutsideAnswersTest {
         }
     }
 
+    @Test
+    void aRunThatPublishesNothingSaysOnlyWhatItDid(@TempDir final Path dir) throws Exception {
+        final List<String> steps = runs(".github/workflows/build.yml", "Not publishing");
+        assertThat(steps).as("the step that says nothing was published").hasSize(1);
+
+        final Result manual =
+                run(
+                        dir,
+                        steps.get(0),
+                        Map.of(
+                                "EVENT", "workflow_dispatch",
+                                "REF", "refs/heads/main",
+                                "PUBLISH_ONLY", "true",
+                                "PUBLISHES", "false"));
+        assertThat(manual.exit()).as("exit on publish_only:%n%s", manual.output()).isZero();
+        assertThat(manual.output())
+                .as("what a publish_only run says it did")
+                .contains("built here without tests (publish_only)", "nothing was attached")
+                .doesNotContain("tested here", "and attached");
+
+        final Result built =
+                run(
+                        dir,
+                        steps.get(0),
+                        Map.of(
+                                "EVENT", "pull_request",
+                                "REF", "refs/pull/1/merge",
+                                "PUBLISH_ONLY", "false",
+                                "PUBLISHES", "true"));
+        assertThat(built.exit()).as("exit on an ordinary run:%n%s", built.output()).isZero();
+        assertThat(built.output())
+                .as("what an ordinary run says it did")
+                .contains("built and tested here", "and attached to this run;")
+                .doesNotContain("without tests", "nothing was attached");
+    }
+
     private record Result(int exit, String output) {}
 
     /** The {@code run} text of every step of that name in the workflow, in the file's order. */
