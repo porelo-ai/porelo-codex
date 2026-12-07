@@ -46,6 +46,15 @@ version.
 | A brokered ChatGPT model turn with no real token in the container | |
 | Host renewal of the ChatGPT sign-in | |
 
+## The task's usage
+
+Porelo's broker sees every request the task sends its provider and every answer, and counts what each answer
+reports, with the model and the tools called. It reads no provider's format itself. The adapter declares which
+requests generate, and reads each answer with `read-usage`, from what the broker saw, never from the agent's own
+output. Codex speaks Responses, to ChatGPT and to OpenAI alike, whose answers report input, cache reads,
+output and reasoning, with no cache writes.
+`porelo task status <task>` shows the sums.
+
 ## The task profile
 
 - **Task profiles set `CODEX_HOME` to `.codex` in the agent's home.** This includes Codex's temporary helper

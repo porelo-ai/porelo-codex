@@ -6,6 +6,7 @@ import org.fuin.porelo.agent.api.AgentContracts;
 import org.fuin.porelo.agent.api.AgentEnd;
 import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.AgentMain;
+import org.fuin.porelo.agent.api.AnswerUsage;
 import org.fuin.porelo.agent.api.ContainerSetup;
 import org.fuin.porelo.agent.api.CredentialExtractor;
 import org.fuin.porelo.agent.api.Finder;
@@ -15,6 +16,7 @@ import org.fuin.porelo.agent.api.LogFormatter;
 import org.fuin.porelo.agent.api.RunRequest;
 import org.fuin.porelo.agent.api.ToolEvent;
 import org.fuin.porelo.agent.api.YamlAgent;
+import org.fuin.porelo.agent.wire.UsageReaders;
 import org.fuin.porelo.wire.LimitFactors;
 import org.fuin.porelo.wire.adapter.AdapterDescription;
 import org.jspecify.annotations.Nullable;
@@ -35,7 +37,7 @@ public final class CodexAgent extends YamlAgent {
     }
 
     private CodexAgent(LimitFactors limits) {
-        super("codex");
+        super("codex", UsageReaders.declaration());
         this.limits = limits;
     }
 
@@ -63,7 +65,8 @@ public final class CodexAgent extends YamlAgent {
                         "ended",
                         "tool-events",
                         "image-layer",
-                        "headless"));
+                        "headless",
+                        "read-usage"));
     }
 
     /** {@inheritDoc} */
@@ -130,6 +133,13 @@ public final class CodexAgent extends YamlAgent {
     @Override
     public List<ToolEvent> toolEvents(String line) {
         return CodexToolEvents.read(line);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public @Nullable AnswerUsage readUsage(
+            String target, String request, boolean stream, List<String> events) {
+        return UsageReaders.read(target, request, stream, events);
     }
 
     /** {@inheritDoc} */
