@@ -10,7 +10,7 @@
 | Task-local profile | The image sets CODEX_HOME explicitly | [Profile](#profile) |
 | Terminal state | Measured composer, busy and selection boundaries gate wake input | [Terminal state](#terminal-state) |
 | Artifact checks | Shared named-pin calls check and record both fetched components | [Artifact checks](#artifact-checks) |
-| Build boundary | A push to main publishes the snapshot package; CI uses no live credentials or rented machines | [Build boundary](#build-boundary) |
+| Build boundary | A push to main publishes the snapshot package; the acceptance runs on rented machines; the update job follows Codex CLI | [Build boundary](#build-boundary) |
 | Snapshot repositories | The forge's token goes to the forge's registry alone; what it does not hold comes from an anonymous upstream | [Snapshot repositories](#snapshot-repositories) |
 | Subagent bound | The CLI holds it, and its shell can start another copy; a hard bound is Porelo's | [Accepted risk: a task's subagent bound is the agent's own](#accepted-risk-a-tasks-subagent-bound-is-the-agents-own) |
 
@@ -134,15 +134,21 @@ snapshot channel with `artifactory.sh`, the agent adapters' copy of porelo's hel
 Artifactory, prints its answer on a refusal, tries no answer, an answer cut off midway, a 5xx, a 408 or a 429 again, and
 reads the index anonymously with `art_read`; the package is believed only once the snapshot index lists its exact file.
 A release version on main is refused before the upload, and there is no tag release yet. The publish step alone receives
-the publish token; the steps that run Maven hold only the read-only package token, which reads a forge's snapshots. The
-session, waiting and wake acceptance runs attended on a local VM, not on a rented machine in CI; a rented acceptance
-leg, releases and automated CLI updates follow as their own issue. Shared release tooling remains the source of pin
-metadata and bill recording.
+the publish token; the steps that run Maven hold only the read-only package token, which reads a forge's snapshots.
+
+As in the other agent adapters, a push to main and a dispatch run the acceptance suite on a rented Ubuntu and a rented
+Fedora machine, with `OPEN_AI_API` as the credential scenarios' key; a Build on main whose tree the update job's legs
+already proved takes those legs (`proven-legs`) instead of renting again. The weekly update job follows Codex CLI's
+releases: a release at least `porelo.release.min-age` old is pinned, verified by the unit suite, both pin checks, the
+packages, the bill and both legs against the candidate packages, and proposed as a pull request; with no update, nothing
+runs. The code-mode host shares the CLI's version, so it is a further build (`also`) of the `codex` pin: one move writes
+the version and both digests, which two separate moves on one version property would not. There is no tag release
+yet. Shared release tooling remains the source of pin metadata and bill recording.
 
 The credential name reserved for GitHub live tests is `OPEN_AI_API`: a live-test step receives it
 as an environment variable from the GitHub Actions secret of the same name. The binding belongs
 only on that step, never at workflow or job scope, and is unavailable to untrusted pull-request
-code. The workflow has no live-test step yet and requests no provider secret.
+code. Those steps are the acceptance legs of the Build and of the update job.
 
 The published acceptance kit creates its own base-image mapping before appending extra YAML.
 The live fixtures therefore replace exactly its known initial base-image line in the owned Git

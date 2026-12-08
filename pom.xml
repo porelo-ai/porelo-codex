@@ -41,10 +41,20 @@
         <agent.cli.version>0.163.0</agent.cli.version>
         <agent.cli.sha256>beb339e8ecd9ba057a6bb2dc81ad8ca474812edfbf0fc5056ca818797648dde4</agent.cli.sha256>
         <agent.helper.sha256>314263128ba6592e7e807c265deeaf928a692b72dcbfeb5e0b20c9423b703529</agent.helper.sha256>
+        <agent.helper.url>https://github.com/openai/codex/releases/download/rust-v0.163.0/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz</agent.helper.url>
+        <!-- The update job follows the codex pin. The helper is a further build of the same release, so one move
+             writes the version and both digests; its own pin below is what check-pin and the bill read. -->
+        <porelo.release.agent>Codex CLI</porelo.release.agent>
+        <porelo.release.min-age>3d</porelo.release.min-age>
+        <porelo.release.pin.codex.label>Codex CLI</porelo.release.pin.codex.label>
         <porelo.release.pin.codex.property>agent.cli.version</porelo.release.pin.codex.property>
         <porelo.release.pin.codex.upstream>github-releases https://api.github.com/repos/openai/codex/releases rust-v</porelo.release.pin.codex.upstream>
         <porelo.release.pin.codex.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-x86_64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.codex.digest>
         <porelo.release.pin.codex.sha256>agent.cli.sha256</porelo.release.pin.codex.sha256>
+        <porelo.release.pin.codex.also>helper</porelo.release.pin.codex.also>
+        <porelo.release.pin.codex.also.helper.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-code-mode-host-x86_64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.codex.also.helper.digest>
+        <porelo.release.pin.codex.also.helper.sha256>agent.helper.sha256</porelo.release.pin.codex.also.helper.sha256>
+        <porelo.release.pin.codex.also.helper.url>agent.helper.url</porelo.release.pin.codex.also.helper.url>
         <porelo.release.pin.helper.property>agent.cli.version</porelo.release.pin.helper.property>
         <porelo.release.pin.helper.upstream>github-releases https://api.github.com/repos/openai/codex/releases rust-v</porelo.release.pin.helper.upstream>
         <porelo.release.pin.helper.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-code-mode-host-x86_64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.helper.digest>

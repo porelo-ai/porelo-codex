@@ -180,6 +180,21 @@ jobs:
                       target/*.cdx.json
                   if-no-files-found: error
 
+            # For this run's acceptance legs on either forge, where they install what this run built: GitHub's artifact
+            # actions refuse every other server, the Actions cache answers on both. Keyed by the run, so a leg never
+            # installs another run's, and by the attempt, so a full re-run saves what it rebuilt.
+            - name: The packages for this run's legs
+              if: "!(vars.PORELO_PUBLISH == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main') && env.PUBLISH_ONLY != 'true'"
+              run: |
+                  mkdir -p candidate
+                  cp target/*.deb target/*.rpm target/*.cdx.json candidate/
+
+            - if: "!(vars.PORELO_PUBLISH == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main') && env.PUBLISH_ONLY != 'true'"
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: candidate
+                  key: candidate-${{ github.run_id }}-${{ github.run_attempt }}
+
             # Only a push to main, or a dispatch on main with publish_only, publishes, to the snapshot channel; a run
             # that publishes nothing says so rather than skipping silently.
             - name: Not publishing
@@ -282,3 +297,133 @@ jobs:
               uses: ./.github/actions/maven-cache-save
               with:
                   key: ${{ steps.pinned-jdk.outputs.maven-cache-key }}
+
+    # A Build on main whose tree a run of this repository already proved within a day - both legs of a Build,
+    # or the update job that verified it - takes those legs instead of renting again. A tag always runs its own.
+    # It asks GitHub's API, so it runs only where PORELO_PUBLISH is true, which is GitHub.
+    proof:
+        name: Legs already proven
+        runs-on: ubuntu-24.04
+        timeout-minutes: 25
+        if: vars.PORELO_PUBLISH == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # Reads this repository's runs, jobs and artifact names; nothing more.
+        permissions:
+            contents: read
+            actions: read
+        outputs:
+            proven: ${{ steps.ask.outputs.proven }}
+
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: The pinned GraalVM
+              env:
+                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
+              uses: ./.github/actions/pinned-jdk
+
+            - name: Resolve the release tooling
+              env:
+                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
+              run: |
+                  ./mvnw -B -q -Pci-tools -s settings.xml dependency:build-classpath \
+                      -Dmdep.outputFile=target/cp.txt
+
+            # It never fails the job: not knowing means the legs run.
+            - name: Ask for a run that proved this tree
+              id: ask
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+              run: |
+                  java -cp "$(cat target/cp.txt)" org.fuin.porelo.release.Main proven-legs \
+                      --repository "$GITHUB_REPOSITORY" --tree "$(git rev-parse 'HEAD^{tree}')" \
+                      --jobs "Acceptance - ubuntu,Acceptance - fedora;Follow Codex CLI"
+
+    acceptance:
+        name: Acceptance - ${{ matrix.os }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 55
+        needs: [build, proof]
+        # The proof is skipped on a tag and a dispatch, and a failed one proves nothing: the legs run then.
+        # On every forge: GitHub's rents a server, the host's lends a machine of its kind from its pool, told where by
+        # the forge.
+        if: >-
+            !cancelled() && needs.build.result == 'success' && needs.proof.outputs.proven != 'yes'
+            && ((github.event_name == 'workflow_dispatch' && !(inputs.publish_only && github.ref == 'refs/heads/main'))
+            || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))))
+        # Without -U: this run's build job asked for everything anew and saved it to the cache a leg restores, and a leg
+        # that asked again would send every version range's metadata to Central once more, where it met 429.
+        env:
+            MAVEN_ARGS: ${{ startsWith(github.ref, 'refs/tags/v') && '-P!standard,!forge,!upstream' || '' }}
+
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu, fedora]
+
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            # Only a push to main publishes before its legs; every other run - a tag, whose release waits for these legs,
+            # a dispatch, a forge that publishes nothing - installs what this run built, never what was published last.
+            # The same condition as the leg's --candidate. A re-run of the failed legs alone takes the last attempt's
+            # entry of this run; none at all fails the leg here rather than letting it install nothing.
+            - name: The packages this run built
+              if: "!(vars.PORELO_PUBLISH == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main')"
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: candidate
+                  key: candidate-${{ github.run_id }}-${{ github.run_attempt }}
+                  restore-keys: candidate-${{ github.run_id }}-
+                  fail-on-cache-miss: true
+
+            # For the Cucumber half, which runs here against the rented machine.
+            - name: The pinned GraalVM
+              env:
+                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
+              uses: ./.github/actions/pinned-jdk
+
+            # Before anything is created, so a leg that fails here has rented nothing, and its clean-up says so.
+            - name: Resolve the machine tooling
+              env:
+                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
+              run: |
+                  # As fresh as the repository is; what it cannot fix is a build that has not published yet.
+                  ./mvnw -B -q -Pci-tools -s settings.xml dependency:build-classpath \
+                      -Dmdep.outputFile=target/cp.txt
+
+            # OPEN_AI_API is the key the credential scenarios hand the vault.
+            - name: Acceptance on ${{ matrix.os }}
+              timeout-minutes: 30
+              env:
+                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
+                  PORELO_MACHINES_API: ${{ secrets.PORELO_MACHINES_API }}
+                  PORELO_MACHINES_SSH: ${{ secrets.PORELO_MACHINES_SSH }}
+                  # The host's pool's run key; empty on GitHub, where the two above rent a server instead.
+                  PORELO_POOL_SSH: ${{ secrets.PORELO_POOL_SSH }}
+                  PORELO_PUBLISH: ${{ vars.PORELO_PUBLISH }}
+                  PORELO_CI_LEG: acc-${{ matrix.os }}
+                  OPEN_AI_API: ${{ secrets.OPEN_AI_API }}
+                  # Here rather than a repository setting, so the model is visible and changes with a commit.
+                  PORELO_E2E_MODEL: gpt-5.4-nano
+                  OS: ${{ matrix.os }}
+              # '--cucumber' runs the suite from here as a person at a terminal;
+              run: |
+                  [ -n "${OPEN_AI_API:-}" ] || { echo "::error::the secret OPEN_AI_API is empty - the credential scenarios would be skipped and the leg would prove less"; exit 1; }
+                  if [ "$PORELO_PUBLISH" = true ] && [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then FROM="--package porelo-agent-codex"; else FROM="--package porelo-agent-codex --candidate candidate"; fi
+                  java -cp "$(cat target/cp.txt)" org.fuin.porelo.machines.Main acceptance \
+                      --os "$OS" --kind amd64 $FROM \
+                      --cucumber .
+
+            - name: Delete what this run created
+              if: always()
+              env:
+                  PORELO_MACHINES_API: ${{ secrets.PORELO_MACHINES_API }}
+                  PORELO_CI_LEG: acc-${{ matrix.os }}
+              # Only the tooling rents, from that classpath, so a leg that never resolved it rented nothing.
+              run: |
+                  [ -s target/cp.txt ] || { echo "::notice::The machine tooling was never resolved, so this leg rented nothing to delete."; exit 0; }
+                  java -cp "$(cat target/cp.txt)" org.fuin.porelo.machines.Main sweep --mine
