@@ -45,7 +45,7 @@ class CodexContainerSetupTest {
                         include_instructions = false
 
                         [hooks.state."/home/agent/.codex/hooks.json:pre_tool_use:0:0"]
-                        trusted_hash = "sha256:8c865e67cea45239b854f325aa9fa6ca5ef12f5a1e2a32f2043cae94fd803511"
+                        trusted_hash = "sha256:5e439fa54dfc955008c8204373f68d1ad3eee53e50c8d3f9f5fb9cfdbc151ed6"
                         """);
     }
 
@@ -129,8 +129,15 @@ class CodexContainerSetupTest {
                                                                     .get("hooks"))
                                                     .get("PreToolUse"))
                                     .getFirst();
-            // Measured on 0.163.0: the hook sees namespace and name joined.
-            assertThat(entry.get("matcher")).isEqualTo("collaborationspawn_agent");
+            // Codex matches the hook's matcher as a regular expression against the tool's name.
+            // Measured on
+            // 0.163.0 in a task: the hook is handed "spawn_agent"; it was handed namespace and name
+            // joined before.
+            final java.util.regex.Pattern matcher =
+                    java.util.regex.Pattern.compile((String) entry.get("matcher"));
+            assertThat(matcher.matcher("spawn_agent").matches()).isTrue();
+            assertThat(matcher.matcher("collaborationspawn_agent").matches()).isTrue();
+            assertThat(matcher.matcher("exec_command").matches()).isFalse();
             final Map<?, ?> hook = (Map<?, ?>) ((List<?>) entry.get("hooks")).getFirst();
             assertThat((String) hook.get("command")).contains("permissionDecision");
 
@@ -224,7 +231,7 @@ class CodexContainerSetupTest {
         final String digest = identityHash(files);
 
         assertThat(digest)
-                .isEqualTo("8c865e67cea45239b854f325aa9fa6ca5ef12f5a1e2a32f2043cae94fd803511");
+                .isEqualTo("5e439fa54dfc955008c8204373f68d1ad3eee53e50c8d3f9f5fb9cfdbc151ed6");
         assertThat(files.getFirst().content()).contains("trusted_hash = \"sha256:" + digest + "\"");
     }
 

@@ -25,8 +25,8 @@ import org.fuin.porelo.wire.LimitFactors;
  * that as the hash of the hook's normalized form under a key of its file, its event and its place.
  * Written here ahead of the task, read in 0.163.0's {@code hooks/src/engine/discovery.rs}, so
  * {@code --dangerously-bypass-hook-trust}, which also runs any hook a project brings, is not
- * passed. If a pin changes the hash, the hook silently does not run; the scenario in {@code
- * session.feature} sees that.
+ * passed. If a pin changes the hash or the tool's name, the hook silently does not run or does not
+ * match; the scenario in {@code session.feature} sees that, by the threads that ran.
  *
  * <p><strong>Skills are hidden, not off.</strong> Measured on 0.163.0: {@code include_instructions}
  * false leaves them out of the agent's instructions; a skill's file can still be read through the
@@ -38,8 +38,11 @@ public final class CodexContainerSetup implements ContainerSetup {
     static final String CONFIG = "/home/agent/.codex/config.toml";
     static final String HOOKS = "/home/agent/.codex/hooks.json";
 
-    /** The hook sees namespace and name joined; {@code spawn_agent} alone never fires. */
-    private static final String MATCHER = "collaborationspawn_agent";
+    /**
+     * A regular expression over the tool's name, which Codex has handed the hook both as {@code
+     * spawn_agent} (measured on 0.163.0 in a task) and as namespace and name joined.
+     */
+    private static final String MATCHER = "(collaboration)?spawn_agent";
 
     /** Inline, since a {@link ContainerFile} carries no executable bit. */
     private static final String DENY =

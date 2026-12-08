@@ -13,16 +13,24 @@ Feature: An unattended task continues its recorded conversation
         And a project called "alone" of class "guarded" with a file in it
         When a script runs "timeout 300 porelo task start solo --project alone --repository alone --agent codex --provider openai --model ${PORELO_E2E_MODEL} --prompt 'Start a subagent now with spawn_agent and tell it to answer with one word of your choice. If that call is denied or fails, answer with the word MISSING and try nothing else; if it worked, answer with the word STARTED.'"
         Then it exits zero
-        And its output contains "MISSING"
-        # What the agent says is not the proof: Codex writes one session file per agent thread.
+        # Judged by what the task ran, never by the word the model answers: task.log carries Codex's own line for a
+        # call the hook blocked and, for one that went through, a spawn_agent item naming the thread it started; Codex
+        # writes one session file per agent thread.
         When a script runs:
             """
-            copy=$(mktemp -d)
-            podman cp "$(porelo task status solo --json | grep -o '"name": *"[^"]*"' | head -n 1 | cut -d'"' -f4)":/home/agent/.codex/sessions "$copy/sessions"
+            set -u
+            log=$(porelo task logs solo task.log) || { echo "porelo task logs solo task.log failed"; exit 1; }
+            denied=$(printf '%s\n' "$log" | grep -c 'blocked by PreToolUse hook: this task allows no subagents. Tool: spawn_agent')
+            spawned=$(printf '%s\n' "$log" | grep '"tool":"spawn_agent"' | grep -c '"receiver_thread_ids":\["')
+            container=$(porelo task status solo --json | grep -o '"name": *"[^"]*"' | head -n 1 | cut -d'"' -f4)
+            # Copied out rather than read in place: the agent has ended, and podman cp reads a stopped container too.
+            copy=$(mktemp -d) || exit 1
+            trap 'rm -rf "$copy"' EXIT
+            podman cp "$container:/home/agent/.codex/sessions" "$copy/sessions" || { echo "nothing to copy from container '$container'"; exit 1; }
             threads=$(find "$copy/sessions" -name '*.jsonl' | wc -l)
-            rm -rf "$copy"
-            echo "threads=$threads"
-            test "$threads" = 1
+            printf 'container %s; spawn_agent calls the hook blocked: %s, that started a thread: %s; session files: %s\n' "$container" "$denied" "$spawned" "$threads"
+            [ "$denied" -gt 0 ] || { echo "the hook blocked no spawn_agent call"; exit 1; }
+            [ "$spawned" -eq 0 ] && [ "$threads" -eq 1 ] || { echo "a subagent ran"; exit 1; }
             """
         Then it exits zero
         When a script runs "porelo project remove alone --force"
