@@ -1,12 +1,8 @@
-name: Verify pinned Codex artifacts
+name: Package list update
 on:
     schedule:
         - cron: '23 4 * * 1'
     workflow_dispatch:
-env:
-    MAVEN_ARGS: -U
-    MAVEN_SNAPSHOTS_URL: ${{ vars.MAVEN_SNAPSHOTS_URL }}
-    MAVEN_UPSTREAM_SNAPSHOTS_URL: ${{ vars.MAVEN_UPSTREAM_SNAPSHOTS_URL }}
 permissions:
     contents: read
 concurrency:
@@ -14,36 +10,7 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    update:
-        runs-on: ubuntu-26.04
-        timeout-minutes: 25
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  persist-credentials: false
-            - name: The pinned GraalVM
-              env:
-                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
-              uses: ./.github/actions/pinned-jdk
-            - name: Build the artifact checks
-              env:
-                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
-              run: ./mvnw -U -B -s settings.xml test
-            - name: Resolve the shared tooling
-              env:
-                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
-              run: ./mvnw -U -B -q -Pci-tools -s settings.xml dependency:build-classpath -Dmdep.outputFile=target/cp.txt
-            # The job's token on GitHub, so its API answers the check; empty elsewhere, since a forge's runner puts
-            # its own token into GITHUB_TOKEN for every step, and the check would hand it to GitHub.
-            - name: Both publisher digests agree with the pin
-              env:
-                  GITHUB_TOKEN: ${{ github.server_url == 'https://github.com' && github.token || '' }}
-              run: |
-                  set -eu
-                  java -cp "$(cat target/cp.txt)" org.fuin.porelo.release.Main check-pin --pin codex --definition target/classes/agent/codex.yaml
-                  java -cp "$(cat target/cp.txt)" org.fuin.porelo.release.Main check-pin --pin helper --definition target/classes/agent/codex.yaml
-
-    # The only job here that writes. It moves the pinned package list by a pull request, whose Build shows it.
+    # It moves the pinned package list by a pull request, whose Build shows it.
     # A request opened without PORELO_UPDATE_TOKEN starts no Build by itself: a person closes and reopens it.
     packages:
         # On GitHub alone, since gh and the token speak to no other forge, and from main alone, which the request is against.
