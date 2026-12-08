@@ -8,6 +8,7 @@
 
 ### Changed
 
+- Codex CLI pinned to 0.174.0 (was 0.163.0).
 - Both packages depend on Porelo 0.5.1~snapshot.651 or later, the first that asks the adapter for the task's usage and reads no provider's format itself, so the package manager refuses an older Porelo.
 - The adapter installs as `/usr/libexec/porelo/adapters/codex/adapter`, found by Porelo by its describe.
 - The agent describes itself as every Porelo adapter does: one service `agent` on the contract Agent 7, the functions it serves and the credential kinds it takes, `oauth` and `api-key`; Porelo calls no function the describe does not name.
