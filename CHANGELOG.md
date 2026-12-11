@@ -24,6 +24,7 @@
 
 ### Added
 
+- The adapter tells Porelo when Codex's ChatGPT plan or OpenAI balance has reached its usage limit and, where the answer names it, when it resets; a short rate limit or any other error tells it nothing.
 - The adapter reads its task's usage from the provider's answers Porelo's broker saw, with porelo-agent-wire, and declares which requests generate, so Porelo itself reads no provider's format.
 - A Codex agent in a task is given Porelo's guide - its mailbox, `/porelo/files`, the builds of its pushes, which task it is - through the `AGENTS.md` in Codex's home folder (`CODEX_HOME`), a link the image makes to the guide Porelo mounts, which Codex adds to its own instructions when a session starts.
 - The adapter says which Codex sign-in it finds in its configuration directory - a ChatGPT sign-in, an OpenAI API key, or one kept in the system keyring - with its provider and kind, and for the sign-in the import takes its account and last change, but never its value, and whether it can be carried to a host, which only the ChatGPT sign-in the import takes can.
