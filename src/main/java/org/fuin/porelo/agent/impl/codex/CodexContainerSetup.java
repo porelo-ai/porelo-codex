@@ -121,7 +121,9 @@ public final class CodexContainerSetup implements ContainerSetup {
     /** {@inheritDoc} */
     @Override
     public List<ContainerFile> files(SetupContext context) {
-        final TomlWriter toml = new TomlWriter();
+        // Porelo types its wake line in one burst with Enter right after it. Measured on 0.174.0:
+        // without this the line stands unsent in the input box until a second Enter.
+        final TomlWriter toml = new TomlWriter().value("disable_paste_burst", true);
         if (context.endpoint().isEmpty() && context.token().isEmpty()) {
             return withHook(
                     context.subagents(),

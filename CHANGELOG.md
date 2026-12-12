@@ -53,6 +53,7 @@
 
 ### Fixed
 
+- A message to an idle task reaches Codex 0.174.0 again: it took the line Porelo types to wake it for a paste and left it unsent in its input box. The task's Codex config now sets `disable_paste_burst = true`, so the line's Enter sends it.
 - A task that allows no subagents again has Codex's `spawn_agent` denied: Codex 0.163.0 hands the deny hook the tool's name as `spawn_agent`, which the hook's matcher no longer matched, so a subagent started; the matcher now takes that name and the earlier joined form.
 - Session-file lookup reads the conversation ID from its metadata instead of the rollout name,
   and unattended summaries use the final assistant message rather than tool output. Packages

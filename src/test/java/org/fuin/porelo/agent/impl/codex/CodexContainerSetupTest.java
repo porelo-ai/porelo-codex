@@ -28,6 +28,7 @@ class CodexContainerSetupTest {
                 .as("writing TOML must preserve routing, workspace trust and hook trust")
                 .isEqualTo(
                         """
+                        disable_paste_burst = true
                         model_provider = "broker"
 
                         [model_providers.broker]
@@ -96,6 +97,21 @@ class CodexContainerSetupTest {
             assertThat(given.getFirst().content())
                     .as("the list of skills is left out of the agent's instructions")
                     .contains("[skills]\ninclude_instructions = false\n");
+        }
+    }
+
+    @Test
+    void submitsALineTypedInOneBurstOnItsEnter() {
+        // Measured on 0.174.0: a line Porelo types into the input box in one burst, Enter
+        // right after it, stands there unsent; a second Enter sends it.
+        final List<ContainerFile> brokered =
+                files("phantom_credential-123", "https://broker.example.org/v1");
+        final List<ContainerFile> unbrokered = files("", "");
+
+        for (final List<ContainerFile> given : List.of(brokered, unbrokered)) {
+            assertThat(given.getFirst().content())
+                    .as("typed input is never taken for a paste")
+                    .startsWith("disable_paste_burst = true\n");
         }
     }
 
