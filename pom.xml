@@ -15,7 +15,7 @@
 
     <groupId>org.fuin.porelo</groupId>
     <artifactId>porelo-agent-codex</artifactId>
-    <version>0.1.1-SNAPSHOT</version>
+    <version>0.1.2-SNAPSHOT</version>
     <name>Porelo Agent Codex CLI</name>
     <description>Porelo agent for Codex CLI</description>
 
@@ -38,10 +38,10 @@
 
         <agent.snapshot.run>0</agent.snapshot.run>
 
-        <agent.cli.version>0.174.0</agent.cli.version>
-        <agent.cli.sha256>f724403204e9c42ce4d4f7d4a3de15b1d7aadb267cd0dd86e1f8d6e6da54aca1</agent.cli.sha256>
-        <agent.helper.sha256>9cdd310f36f72e7cab61856a9e21820512235bd41923eab1f86cf73623d11e74</agent.helper.sha256>
-        <agent.helper.url>https://github.com/openai/codex/releases/download/rust-v0.174.0/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz</agent.helper.url>
+        <agent.cli.version>0.175.0</agent.cli.version>
+        <agent.cli.sha256>9ed2110b4f0a2792faa7ee5a6bec2c56c14204470affbdef0f03c4c184299c42</agent.cli.sha256>
+        <agent.helper.sha256>be7a350db0abde72fe8a945f8939852b5ef4390dc3e12be0aaa7043f23bf2bca</agent.helper.sha256>
+        <agent.helper.url>https://github.com/openai/codex/releases/download/rust-v0.175.0/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz</agent.helper.url>
         <!-- The update job follows the codex pin. The helper is a further build of the same release, so one move
              writes the version and both digests; its own pin below is what check-pin and the bill read. -->
         <porelo.release.agent>Codex CLI</porelo.release.agent>
