@@ -31,8 +31,8 @@ sudo apt install porelo-agent-codex      # or: sudo dnf install porelo-agent-cod
 
 ## How it works
 
-It is an adapter, not Porelo: it depends on Porelo's published agent API and wire artifacts alone, never on Porelo's
-implementation. Session, waiting and wake acceptance pass with an OpenAI API key, and a ChatGPT
+It is an adapter, not Porelo: it depends on Porelo's published agent API, agent support, agent wire and wire artifacts alone, never on Porelo's
+implementation; a test fails the build when its classes use any other Porelo package. Session, waiting and wake acceptance pass with an OpenAI API key, and a ChatGPT
 sign-in is brokered and renewed on the host.
 
 Using it: [doc/using.md](doc/using.md). In detail: [doc/details.md](doc/details.md).
