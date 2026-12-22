@@ -11,8 +11,8 @@ import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.Credential;
 import org.fuin.porelo.agent.api.CredentialExtractor;
 import org.fuin.porelo.agent.support.BoundedFiles;
-import org.fuin.porelo.wire.Json;
-import org.fuin.porelo.wire.JsonException;
+import org.fuin.porelo.contracts.base.Json;
+import org.fuin.porelo.contracts.base.JsonException;
 import org.jspecify.annotations.Nullable;
 
 /** Collects Codex's nested ChatGPT sign-in for host-side routing and renewal. */

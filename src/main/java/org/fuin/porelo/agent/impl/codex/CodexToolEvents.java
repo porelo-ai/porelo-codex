@@ -5,7 +5,7 @@ import java.util.Map;
 import org.fuin.porelo.agent.api.ToolEvent;
 import org.fuin.porelo.agent.api.ToolEvent.Kind;
 import org.fuin.porelo.agent.api.ToolEvent.Phase;
-import org.fuin.porelo.wire.Json;
+import org.fuin.porelo.contracts.base.Json;
 import org.jspecify.annotations.Nullable;
 
 /** Reads tool lifecycle events from one Codex JSONL line without keeping call state. */

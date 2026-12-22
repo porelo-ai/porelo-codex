@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.fuin.porelo.agent.api.SessionIds;
 import org.fuin.porelo.agent.api.Waiting;
-import org.fuin.porelo.wire.Json;
+import org.fuin.porelo.contracts.base.Json;
 import org.junit.jupiter.api.Test;
 
 /** Guards lost conversations and tool output mistaken for the agent's last reply. */

@@ -8,12 +8,13 @@
 
 ### Changed
 
+- The adapter answers Porelo over HTTP in the contract Agent 8.0 from porelo-contracts, no longer over varlink, and both packages require a Porelo that speaks it, `porelo-agent-protocol` 8.
 - The adapter builds against `porelo-wire-adapter` beside `porelo-wire`, since Porelo moved the adapter protocol into an artifact of its own; the package's copyright names both, under Apache-2.0.
 - Codex CLI pinned to 0.179.0 (was 0.163.0).
 - Both packages depend on Porelo 0.5.1~snapshot.651 or later, the first that asks the adapter for the task's usage and reads no provider's format itself, so the package manager refuses an older Porelo.
 - The adapter installs as `/usr/libexec/porelo/adapters/codex/adapter`, found by Porelo by its describe.
-- The agent describes itself as every Porelo adapter does: one service `agent` on the contract Agent 7, the functions it serves and the credential kinds it takes, `oauth` and `api-key`; Porelo calls no function the describe does not name.
-- Both packages depend, beside `porelo`, on a Porelo that speaks the agent contract version 7 exactly, `porelo-agent-protocol` 7, since Porelo refuses an agent describing another version, so the package manager refuses that pairing before the first task.
+- The agent describes itself as every Porelo adapter does: one service `agent` on the contract Agent 8.0, the functions it serves and the credential kinds it takes, `oauth` and `api-key`; Porelo calls no function the describe does not name.
+- Both packages depend, beside `porelo`, on a Porelo that speaks the major 8 of the agent contract, `porelo-agent-protocol` 8, since Porelo refuses an agent describing another major, so the package manager refuses that pairing before the first task.
 - The hook that keeps a task's subagents from starting is given its 10 seconds times the `machines` factor of the limits Porelo passes with `--limits`, rounded up to whole seconds, and the hash Codex trusts it by is taken of that hook, so a slow machine neither cuts it off nor leaves it untrusted.
 - The definition says how Codex takes a reasoning effort - `-c model_reasoning_effort={effort}` with none, low, medium, high, xhigh, max, ultra - for a Porelo that offers it at a start; an older Porelo skips it.
 - An unattended task's log says every tool Codex used on one line with what it was used on - a file change by its path, an MCP call by its server and tool, a web search by its query, a todo list by its number of items - and a command by its first line only; a tool that failed - by its status, its exit, an error mark or an error it carries - says so with the first three lines of its error or output.
