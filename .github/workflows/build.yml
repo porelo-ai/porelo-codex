@@ -3,7 +3,8 @@ name: Build
 on:
     push:
         branches: [main]
-        paths-ignore: ['**/*.md', 'mkdocs.yml', 'doc/**', '.github/**']
+        # packages/: the request that moved the list has built the same tree already.
+        paths-ignore: ['**/*.md', 'mkdocs.yml', 'doc/**', '.github/**', 'packages/**']
     pull_request:
         paths-ignore: ['**/*.md', 'mkdocs.yml', 'doc/**', '.github/**']
     workflow_dispatch:
