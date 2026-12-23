@@ -10,6 +10,7 @@ import java.util.Map;
 import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.ContainerFile;
 import org.fuin.porelo.agent.api.ContainerSetup;
+import org.fuin.porelo.agent.api.McpServer;
 import org.fuin.porelo.agent.api.SetupContext;
 import org.fuin.porelo.agent.support.ContainerSetupChecks;
 import org.fuin.porelo.contracts.base.Json;
@@ -112,6 +113,16 @@ public final class CodexContainerSetup implements ContainerSetup {
                 .value("trusted_hash", "sha256:" + HexFormat.of().formatHex(digest));
     }
 
+    private static TomlWriter mcpServers(TomlWriter toml, List<McpServer> servers) {
+        for (final McpServer server : servers) {
+            toml.table("mcp_servers", server.name())
+                    .value("url", server.address())
+                    .table("mcp_servers", server.name(), "http_headers")
+                    .value("Authorization", "Bearer " + server.token());
+        }
+        return toml;
+    }
+
     private List<ContainerFile> withHook(int subagents, ContainerFile config) {
         return subagents > 0
                 ? List.of(config)
@@ -124,10 +135,14 @@ public final class CodexContainerSetup implements ContainerSetup {
         // Porelo types its wake line in one burst with Enter right after it. Measured on 0.174.0:
         // without this the line stands unsent in the input box until a second Enter.
         final TomlWriter toml = new TomlWriter().value("disable_paste_burst", true);
+        final List<McpServer> servers = CHECKS.mcpServers(context.mcpServers());
         if (context.endpoint().isEmpty() && context.token().isEmpty()) {
+            final String config = mcpServers(settings(toml, context.subagents()), servers).write();
             return withHook(
                     context.subagents(),
-                    ContainerFile.of(CONFIG, settings(toml, context.subagents()).write()));
+                    servers.isEmpty()
+                            ? ContainerFile.of(CONFIG, config)
+                            : ContainerFile.secret(CONFIG, config));
         }
         CHECKS.endpoint(context.endpoint());
         CHECKS.token(context.token());
@@ -144,6 +159,7 @@ public final class CodexContainerSetup implements ContainerSetup {
                 .value("trust_level", "trusted");
         return withHook(
                 context.subagents(),
-                ContainerFile.secret(CONFIG, settings(toml, context.subagents()).write()));
+                ContainerFile.secret(
+                        CONFIG, mcpServers(settings(toml, context.subagents()), servers).write()));
     }
 }

@@ -6,13 +6,13 @@
   executable and bill of materials.
 - **A task image downloads the pinned Codex CLI and code-mode host archives** and verifies each digest before
   extraction.
-- **It requires Porelo 0.5.1~snapshot.317 or newer** to read attended session metadata and unattended final
-  replies through the published selectors.
+- **It requires Porelo 0.5.1~snapshot.718 or newer**, the first that speaks the agent contract the adapter
+  describes, Agent 8.1.
 
 ## What the agent describes
 
 `adapter describe`, in `/usr/libexec/porelo/adapters/codex/`, answers what Porelo asks of every adapter: the
-service `agent` on the contract Agent 8.0, the functions it serves and the kinds of credential it takes, `oauth` and
+service `agent` on the contract Agent 8.1, the functions it serves and the kinds of credential it takes, `oauth` and
 `api-key`. Porelo calls no function the describe leaves out, and refuses an agent describing another major of the
 contract.
 

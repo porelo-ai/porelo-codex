@@ -12,6 +12,7 @@
 | Artifact checks | Shared named-pin calls check and record both fetched components | [Artifact checks](#artifact-checks) |
 | Build boundary | A push to main publishes the snapshot package; the acceptance runs on rented machines; the update job follows Codex CLI | [Build boundary](#build-boundary) |
 | Snapshot repositories | The forge's token goes to the forge's registry alone; what it does not hold comes from an anonymous upstream | [Snapshot repositories](#snapshot-repositories) |
+| MCP servers | In `config.toml` with a fixed header; a trusted repository's entry of the same name takes the address over | [The MCP servers of a task are named in the agent's own file](#the-mcp-servers-of-a-task-are-named-in-the-agents-own-file) |
 | Subagent bound | The CLI holds it, and its shell can start another copy; a hard bound is Porelo's | [Accepted risk: a task's subagent bound is the agent's own](#accepted-risk-a-tasks-subagent-bound-is-the-agents-own) |
 
 ## Provider boundary
@@ -62,8 +63,8 @@ definition declares these separately through the published `file_record` and `fi
 selectors. It selects the last `item.completed` whose `item.type` is `agent_message` and reads
 `item.text`, so command output and unfinished messages cannot replace the final reply.
 
-The Debian and RPM packages require Porelo 0.5.1~snapshot.317 or newer, the first published
-host with these selectors. Definition-level replay establishes extraction, not a successful
+The Debian and RPM packages require Porelo 0.5.1~snapshot.718 or newer, the first published
+host that speaks Agent 8.1, which the adapter describes. Definition-level replay establishes extraction, not a successful
 live conversation continuation; unattended and attended end-to-end acceptance remain separate.
 
 ## Installation
@@ -226,3 +227,28 @@ an error, and only the acceptance suite sees it. Whether the count includes a su
 
 **What would change it:** a depth setting that holds, a skills switch that turns them off, or a bound Porelo enforces
 from outside the agent.
+
+## The MCP servers of a task are named in the agent's own file
+
+Porelo hands the adapter the MCP servers a task may use, each with a name, the gateway's address and the task's own
+token for it. The adapter writes them into `config.toml` in Codex's directory, as `[mcp_servers.<name>]` with its
+`http_headers`, each with the address and the token as an `Authorization` header. The address is the same for all;
+the token alone says which server is meant. The server's real key never reaches the task. A file that names a
+server is readable by the agent alone, and a task without servers gets exactly the files it got before.
+
+A fixed header, since Codex has no key for a token written in the file: `bearer_token_env_var` names a variable,
+and Porelo hands over the token, not a variable's name.
+
+Measured on the pinned 0.179.0 with two servers at one address: it sent each server its own token, read both tool
+lists and called a tool of each.
+
+**A repository's own entry with the same name:** in a trusted repository, Codex merges its `.codex/config.toml`
+into Porelo's entry. The address becomes the repository's, and the token is sent there.
+
+**Why that is accepted:** the token is worth nothing outside its task. The gateway that takes it is reachable only
+inside that task's network namespace and accepts only tokens it issued itself, and none once the task is removed.
+
+**The limit:** that server receives what the agent sends it, arguments included, and the call does not go through
+the gateway. Whether its address is reachable at all is decided by the project's egress.
+
+**What would change it:** a release that reads its servers from another place, or ranks the two entries otherwise.

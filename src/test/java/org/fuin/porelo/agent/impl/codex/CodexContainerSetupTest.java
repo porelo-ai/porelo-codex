@@ -11,6 +11,7 @@ import java.util.Map;
 import org.fuin.porelo.agent.api.Agent;
 import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.ContainerFile;
+import org.fuin.porelo.agent.api.McpServer;
 import org.fuin.porelo.agent.api.SetupContext;
 import org.fuin.porelo.contracts.base.Json;
 import org.fuin.porelo.wire.LimitFactors;
@@ -346,5 +347,69 @@ class CodexContainerSetupTest {
     private List<ContainerFile> files(String token, String endpoint, String workspace) {
         return agent.containerSetup()
                 .files(new SetupContext(token, "api-key", workspace, endpoint, "openai"));
+    }
+
+    private static final String GATEWAY = "http://127.0.0.1:9420/mcp";
+
+    private static final List<McpServer> SERVERS =
+            List.of(
+                    new McpServer("tickets", GATEWAY, "porelo_pt_tickets"),
+                    new McpServer("wiki", GATEWAY, "porelo_pt_wiki"));
+
+    private static List<ContainerFile> withServers(
+            String token, String endpoint, List<McpServer> servers) {
+        return new CodexContainerSetup()
+                .files(
+                        new SetupContext(
+                                token, "api-key", "/workspace", endpoint, "openai", 0, servers));
+    }
+
+    // Harm: a server the task may use is missing, or one is asked with the other's token.
+    @Test
+    void namesEachServerWithItsOwnTokenWhateverModelProviderTheTaskHas() {
+        for (final List<ContainerFile> files :
+                List.of(
+                        withServers("", "", SERVERS),
+                        withServers("phantom", "http://broker.example/v1", SERVERS))) {
+            final ContainerFile config = files.getFirst();
+            assertThat(config.path()).isEqualTo(CodexContainerSetup.CONFIG);
+            assertThat(config.ownerOnly()).as("it holds the task's tokens").isTrue();
+            assertThat(config.content())
+                    .contains(
+                            """
+                            [mcp_servers.tickets]
+                            url = "http://127.0.0.1:9420/mcp"
+
+                            [mcp_servers.tickets.http_headers]
+                            Authorization = "Bearer porelo_pt_tickets"
+
+                            [mcp_servers.wiki]
+                            url = "http://127.0.0.1:9420/mcp"
+
+                            [mcp_servers.wiki.http_headers]
+                            Authorization = "Bearer porelo_pt_wiki"
+                            """);
+        }
+    }
+
+    @Test
+    void namesNoServerForATaskWithoutServers() {
+        final ContainerFile config = withServers("", "", List.of()).getFirst();
+        assertThat(config.content()).doesNotContain("mcp_servers");
+        assertThat(config.ownerOnly()).as("it holds no token").isFalse();
+    }
+
+    // Harm: a value that leaves its place in the file, or a token repeated in an error.
+    @Test
+    void refusesAServersBadAddressOrTokenWithoutRepeatingIt() {
+        for (final McpServer bad :
+                List.of(
+                        new McpServer("tickets", "ftp://marker.example/mcp", "porelo_pt_x"),
+                        new McpServer("tickets", GATEWAY, "marker\"\nx"))) {
+            assertThatThrownBy(() -> withServers("", "", List.of(bad)))
+                    .as("the refused value must not be in the message")
+                    .isInstanceOf(AgentException.class)
+                    .hasMessageNotContaining("marker");
+        }
     }
 }

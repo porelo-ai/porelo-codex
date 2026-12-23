@@ -29,7 +29,7 @@ then:
 sudo apt install porelo-agent-codex      # or: sudo dnf install porelo-agent-codex
 ```
 
-It needs Porelo 0.5.1~snapshot.317 or newer. `porelo agents` lists it at once; nothing has to be
+It needs Porelo 0.5.1~snapshot.718 or newer. `porelo agents` lists it at once; nothing has to be
 registered.
 
 ## How it works
