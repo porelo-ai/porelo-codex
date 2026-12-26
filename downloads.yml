@@ -1,7 +1,8 @@
 # Every outside host the Build, its tests and the update workflow fetch from, and how each fetch is made.
 hosts:
-  # The Codex CLI and its code-mode host, fetched into the task image by Porelo's image build and named by
-  # the agent definition, which holds their digests. The pinned GraalVM comes from here too, through
+  # The Codex CLI and its code-mode host, fetched into the task image by Porelo's image build: the builds of the
+  # machine's architecture, named by the agent definition, and the arm64 ones, which the job that keeps the second
+  # copies does not build. The pinned GraalVM comes from here too, through
   # porelo-machines, whose pin and second copy are porelo-buildtools' own.
   - host: github.com
     kind: file
@@ -9,6 +10,12 @@ hosts:
     pins:
       - definition: .
         file: target/classes/agent/codex.yaml
+      - pom: pom.xml
+        url: "${agent.cli.aarch64.url}"
+        sha256: agent.cli.aarch64.sha256
+      - pom: pom.xml
+        url: "${agent.helper.aarch64.url}"
+        sha256: agent.helper.aarch64.sha256
 
   # The Maven wrapper's distribution, placed by the pinned-jdk action before the wrapper asks for it.
   - host: repo.maven.apache.org
@@ -33,6 +40,12 @@ hosts:
   - host: azure.archive.ubuntu.com
     kind: package
     mechanism: porelo-packages
+  - host: azure.ports.ubuntu.com
+    kind: package
+    mechanism: porelo-packages
+  - host: ports.ubuntu.com
+    kind: package
+    mechanism: porelo-packages
   - host: archive.ubuntu.com
     kind: package
     mechanism: porelo-packages
@@ -54,12 +67,25 @@ hosts:
     kind: api
     mechanism: pinned_retry
 
+  # Porelo's own packages, which the arm64 job installs from there.
+  - host: fuinorg.jfrog.io
+    kind: package
+    mechanism: none
+    reason: No second copy, by decision.
+
   # The base of the task image porelo.yml describes, which Porelo's image build fetches, and the image packages.yml
   # installs a moved package list in, by digest.
   - host: docker.io
     kind: image
     mechanism: none
     reason: Porelo itself pulls the task image's base and asks no second source; a day without the package job's moves no list.
+
+  # The image the arm64 job installs the .rpm in.
+  - host: docker.io
+    kind: image
+    mechanism: porelo-image
+    pins:
+      - file: .github/images/fedora
 
 check:
   - .github/scripts

@@ -39,26 +39,58 @@
         <agent.snapshot.run>0</agent.snapshot.run>
 
         <agent.cli.version>0.179.0</agent.cli.version>
-        <agent.cli.sha256>8b465d21c85547983e2b4c789f5c05075b746fcff7cd67455b65481c78c93e74</agent.cli.sha256>
-        <agent.helper.sha256>38d6eed0a9bd7c7aad9d038c9a9c3bad36edf669b9523aec4723abef11b3763a</agent.helper.sha256>
-        <agent.helper.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz</agent.helper.url>
-        <!-- The update job follows the codex pin. The helper is a further build of the same release, so one move
-             writes the version and both digests; its own pin below is what check-pin and the bill read. -->
+
+        <!-- Each architecture's build of that version, the CLI's and its code-mode host's. The profiles
+             cli-amd64 and cli-aarch64 name the two the definition is filled with. -->
+        <agent.cli.x86_64.sha256>8b465d21c85547983e2b4c789f5c05075b746fcff7cd67455b65481c78c93e74</agent.cli.x86_64.sha256>
+        <agent.cli.x86_64.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-x86_64-unknown-linux-musl.tar.gz</agent.cli.x86_64.url>
+        <agent.cli.aarch64.sha256>822d7addc8c196cb61a6e34a6f5f95bbd8a60932c348784e70d6535582097a04</agent.cli.aarch64.sha256>
+        <agent.cli.aarch64.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-aarch64-unknown-linux-musl.tar.gz</agent.cli.aarch64.url>
+        <agent.helper.x86_64.sha256>38d6eed0a9bd7c7aad9d038c9a9c3bad36edf669b9523aec4723abef11b3763a</agent.helper.x86_64.sha256>
+        <agent.helper.x86_64.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz</agent.helper.x86_64.url>
+        <agent.helper.aarch64.sha256>7dd644f82480a0b45ea7e0591b2a5153d3052d8493d952ef2dbd4d8562b20d35</agent.helper.aarch64.sha256>
+        <agent.helper.aarch64.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-code-mode-host-aarch64-unknown-linux-musl.tar.gz</agent.helper.aarch64.url>
+
+        <!-- The update job follows the codex pin. The helper and the arm64 builds are further builds of the same
+             release, so one move writes the version and all four digests and addresses, or nothing where one is
+             missing. -->
         <porelo.release.agent>Codex CLI</porelo.release.agent>
+        <porelo.release.definition>src/main/resources/agent/codex.yaml</porelo.release.definition>
         <porelo.release.min-age>3d</porelo.release.min-age>
         <porelo.release.pin.codex.label>Codex CLI</porelo.release.pin.codex.label>
         <porelo.release.pin.codex.property>agent.cli.version</porelo.release.pin.codex.property>
         <porelo.release.pin.codex.upstream>github-releases https://api.github.com/repos/openai/codex/releases rust-v</porelo.release.pin.codex.upstream>
         <porelo.release.pin.codex.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-x86_64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.codex.digest>
-        <porelo.release.pin.codex.sha256>agent.cli.sha256</porelo.release.pin.codex.sha256>
-        <porelo.release.pin.codex.also>helper</porelo.release.pin.codex.also>
+        <porelo.release.pin.codex.sha256>agent.cli.x86_64.sha256</porelo.release.pin.codex.sha256>
+        <porelo.release.pin.codex.url>agent.cli.x86_64.url</porelo.release.pin.codex.url>
+        <porelo.release.pin.codex.also>helper arm64 helper-arm64</porelo.release.pin.codex.also>
         <porelo.release.pin.codex.also.helper.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-code-mode-host-x86_64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.codex.also.helper.digest>
-        <porelo.release.pin.codex.also.helper.sha256>agent.helper.sha256</porelo.release.pin.codex.also.helper.sha256>
-        <porelo.release.pin.codex.also.helper.url>agent.helper.url</porelo.release.pin.codex.also.helper.url>
+        <porelo.release.pin.codex.also.helper.sha256>agent.helper.x86_64.sha256</porelo.release.pin.codex.also.helper.sha256>
+        <porelo.release.pin.codex.also.helper.url>agent.helper.x86_64.url</porelo.release.pin.codex.also.helper.url>
+        <porelo.release.pin.codex.also.arm64.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-aarch64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.codex.also.arm64.digest>
+        <porelo.release.pin.codex.also.arm64.sha256>agent.cli.aarch64.sha256</porelo.release.pin.codex.also.arm64.sha256>
+        <porelo.release.pin.codex.also.arm64.url>agent.cli.aarch64.url</porelo.release.pin.codex.also.arm64.url>
+        <porelo.release.pin.codex.also.helper-arm64.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-code-mode-host-aarch64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.codex.also.helper-arm64.digest>
+        <porelo.release.pin.codex.also.helper-arm64.sha256>agent.helper.aarch64.sha256</porelo.release.pin.codex.also.helper-arm64.sha256>
+        <porelo.release.pin.codex.also.helper-arm64.url>agent.helper.aarch64.url</porelo.release.pin.codex.also.helper-arm64.url>
+
+        <!-- The further builds by names of their own, for check-pin and the bill on the machine that builds them. Never
+             moved by these names: the pin above moves all. -->
+        <porelo.release.pin.helper.label>the code-mode host</porelo.release.pin.helper.label>
         <porelo.release.pin.helper.property>agent.cli.version</porelo.release.pin.helper.property>
         <porelo.release.pin.helper.upstream>github-releases https://api.github.com/repos/openai/codex/releases rust-v</porelo.release.pin.helper.upstream>
         <porelo.release.pin.helper.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-code-mode-host-x86_64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.helper.digest>
-        <porelo.release.pin.helper.sha256>agent.helper.sha256</porelo.release.pin.helper.sha256>
+        <porelo.release.pin.helper.sha256>agent.helper.x86_64.sha256</porelo.release.pin.helper.sha256>
+        <porelo.release.pin.codex-arm64.label>Codex CLI for arm64</porelo.release.pin.codex-arm64.label>
+        <porelo.release.pin.codex-arm64.property>agent.cli.version</porelo.release.pin.codex-arm64.property>
+        <porelo.release.pin.codex-arm64.upstream>github-releases https://api.github.com/repos/openai/codex/releases rust-v</porelo.release.pin.codex-arm64.upstream>
+        <porelo.release.pin.codex-arm64.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-aarch64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.codex-arm64.digest>
+        <porelo.release.pin.codex-arm64.sha256>agent.cli.aarch64.sha256</porelo.release.pin.codex-arm64.sha256>
+        <porelo.release.pin.helper-arm64.label>the code-mode host for arm64</porelo.release.pin.helper-arm64.label>
+        <porelo.release.pin.helper-arm64.property>agent.cli.version</porelo.release.pin.helper-arm64.property>
+        <porelo.release.pin.helper-arm64.upstream>github-releases https://api.github.com/repos/openai/codex/releases rust-v</porelo.release.pin.helper-arm64.upstream>
+        <porelo.release.pin.helper-arm64.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-code-mode-host-aarch64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.helper-arm64.digest>
+        <porelo.release.pin.helper-arm64.sha256>agent.helper.aarch64.sha256</porelo.release.pin.helper-arm64.sha256>
 
         <porelo.version>0.5.1-SNAPSHOT</porelo.version>
 
@@ -243,6 +275,46 @@
 
     <profiles>
 
+        <!-- Which builds the definition names and which pins the bill records: those for the machine that builds.
+             porelo-parent's profiles of the same activation set the packages' architecture and the processor
+             baseline. On another architecture nothing is set, and PinAgreementTest fails the build. -->
+
+        <profile>
+            <id>cli-amd64</id>
+            <activation>
+                <os>
+                    <arch>amd64</arch>
+                </os>
+            </activation>
+            <properties>
+                <agent.cli.triple>x86_64-unknown-linux-musl</agent.cli.triple>
+                <agent.cli.url>${agent.cli.x86_64.url}</agent.cli.url>
+                <agent.cli.sha256>${agent.cli.x86_64.sha256}</agent.cli.sha256>
+                <agent.helper.url>${agent.helper.x86_64.url}</agent.helper.url>
+                <agent.helper.sha256>${agent.helper.x86_64.sha256}</agent.helper.sha256>
+                <agent.cli.pin>codex</agent.cli.pin>
+                <agent.helper.pin>helper</agent.helper.pin>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>cli-aarch64</id>
+            <activation>
+                <os>
+                    <arch>aarch64</arch>
+                </os>
+            </activation>
+            <properties>
+                <agent.cli.triple>aarch64-unknown-linux-musl</agent.cli.triple>
+                <agent.cli.url>${agent.cli.aarch64.url}</agent.cli.url>
+                <agent.cli.sha256>${agent.cli.aarch64.sha256}</agent.cli.sha256>
+                <agent.helper.url>${agent.helper.aarch64.url}</agent.helper.url>
+                <agent.helper.sha256>${agent.helper.aarch64.sha256}</agent.helper.sha256>
+                <agent.cli.pin>codex-arm64</agent.cli.pin>
+                <agent.helper.pin>helper-arm64</agent.helper.pin>
+            </properties>
+        </profile>
+
         <profile>
             <id>native</id>
             <build>
@@ -262,8 +334,11 @@
                                     <imageName>porelo-agent-codex</imageName>
                                     <mainClass>org.fuin.porelo.agent.impl.codex.CodexAgent</mainClass>
 
+                                    <!-- The baseline of the architecture built on: native-image's default is
+                                         higher, and an older CPU or VM would install the package and not start it.
+                                         check-linkage holds the binary to exactly the baseline. -->
                                     <buildArgs>
-                                        <buildArg>-march=x86-64</buildArg>
+                                        <buildArg>-march=${porelo.native.march}</buildArg>
                                     </buildArgs>
                                 </configuration>
                             </execution>
@@ -327,14 +402,13 @@
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>native-cpu</id>
+                                <id>native-protocol</id>
                                 <goals>
                                     <goal>integration-test</goal>
                                     <goal>verify</goal>
                                 </goals>
                                 <configuration>
                                     <includes>
-                                        <include>**/NativeCpuCheck.java</include>
                                         <include>**/NativeProtocolCheck.java</include>
                                     </includes>
                                     <systemPropertyVariables>
@@ -358,7 +432,7 @@
                                 </goals>
                                 <configuration>
                                     <name>${project.artifactId}</name>
-                                    <deb>${project.build.directory}/${project.artifactId}_${agent.package.version}_amd64.deb</deb>
+                                    <deb>${project.build.directory}/${project.artifactId}_${agent.package.version}_${porelo.arch.deb}.deb</deb>
                                     <controlDir>${project.basedir}/src/deb/control</controlDir>
                                     <dataSet>
                                         <data>
@@ -433,7 +507,7 @@
                             <description>${project.description} ${agent.cli.version}. Installs as /usr/libexec/porelo/adapters/codex/adapter, found by Porelo by its describe.</description>
 
                             <forceRelease>true</forceRelease>
-                            <architecture>x86_64</architecture>
+                            <architecture>${porelo.arch.rpm}</architecture>
                             <group>Applications/System</group>
                             <license>GPL-3.0-or-later AND LGPL-3.0-or-later AND Apache-2.0</license>
                             <packager>fuin.org</packager>
@@ -527,7 +601,7 @@
                                         <argument>${project.build.outputDirectory}/agent/codex.yaml</argument>
                                         <argument>codex</argument>
                                         <argument>--pin</argument>
-                                        <argument>codex</argument>
+                                        <argument>${agent.cli.pin}</argument>
                                         <argument>--pom</argument>
                                         <argument>${project.basedir}/pom.xml</argument>
                                     </arguments>
@@ -549,7 +623,7 @@
                                         <argument>${project.build.outputDirectory}/agent/codex.yaml</argument>
                                         <argument>codex-code-mode-host</argument>
                                         <argument>--pin</argument>
-                                        <argument>helper</argument>
+                                        <argument>${agent.helper.pin}</argument>
                                         <argument>--pom</argument>
                                         <argument>${project.basedir}/pom.xml</argument>
                                     </arguments>
@@ -583,7 +657,8 @@
                                 </configuration>
                             </execution>
                             <!-- The binary against what both packages declare: every library it needs, and no
-                                 symbol version above its floor, nor a floor above the oldest system supported.
+                                 symbol version above its floor, nor a floor above the oldest system supported;
+                                 and the CPU features it requires against the architecture's baseline.
                                  At integration-test, so it runs before anything is packed. -->
                             <execution>
                                 <id>check-linkage</id>
@@ -606,6 +681,8 @@
                                         <argument>libz.so.1=ZLIB:${package.zlib.floor}</argument>
                                         <argument>--ceiling</argument>
                                         <argument>GLIBC=${package.glibc.ceiling}</argument>
+                                        <argument>--march</argument>
+                                        <argument>${porelo.native.march}</argument>
                                         <argument>${project.build.directory}/${project.artifactId}</argument>
                                     </arguments>
                                 </configuration>
@@ -647,7 +724,7 @@
 
                     <!-- After both packages, and declared after them because all bind to verify: the
                          package checks below, which read the built .deb and .rpm. Surefire rather than
-                         failsafe, whose executions sit with native-cpu above, before the packages exist. -->
+                         failsafe, whose executions sit with native-protocol above, before the packages exist. -->
 
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>

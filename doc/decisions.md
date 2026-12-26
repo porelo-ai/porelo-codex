@@ -71,8 +71,9 @@ live conversation continuation; unattended and attended end-to-end acceptance re
 
 Unlike the single executable installed by the scaffold, Codex requires its CLI and code-mode host
 beside each other. Both archives share a version and have independent publisher digests. The
-definition declares both downloads; extraction checks the complete archive member list before
-installing either executable. Both fetched components belong in the package's bill of materials.
+definition declares both downloads, of the architecture the package is built for; extraction checks
+the complete archive member list before installing either executable. Both fetched components belong
+in the package's bill of materials.
 
 ## Commands
 
@@ -86,11 +87,11 @@ without a second shared server. The same global flag is accepted before `exec re
 
 ## Artifact checks
 
-The shared pin command checks `codex` and `helper` separately. The fetched-CLI recorder selects
-each artifact by its named pin and records `codex` and `codex-code-mode-host` in the bill of
-materials. It is a Maven plugin dependency only, never a dependency of the adapter or its tests.
-The package checks read the actual generated bill and require the complete fetched component
-set, its built versions, checked digests, download URLs and fetched-at-image-build provenance.
+The shared pin command checks `codex` and `helper` separately, on arm64 `codex-arm64` and `helper-arm64`. The
+fetched-CLI recorder selects each artifact by its named pin and records `codex` and `codex-code-mode-host` in the bill
+of materials. It is a Maven plugin dependency only, never a dependency of the adapter or its tests. The package checks
+read the actual generated bill and require the complete fetched component set, its built versions, checked digests,
+download URLs and fetched-at-image-build provenance.
 
 ## Profile
 
@@ -130,34 +131,38 @@ The setup consumes only the published agent contract; provider upstreams, header
 and credential renewal remain outside the adapter. The credential extractor reads only the
 CLI-specific login representation.
 
-CI checks the pins, builds the packages and, on a push to main or a manual publish from main, publishes them to the
-snapshot channel with `artifactory.sh`, the agent adapters' copy of porelo's helper, which bounds every call to
-Artifactory, prints its answer on a refusal, tries no answer, an answer cut off midway, a 5xx, a 408 or a 429 again, and
-reads the index anonymously with `art_read`; the package is believed only once the snapshot index lists its exact file.
-A release version on main is refused before the upload, and there is no tag release yet. The publish step alone receives
-the publish token; the steps that run Maven hold only the read-only package token, which reads a forge's snapshots.
+CI checks the pins, builds the packages for x86-64 and arm64 and, on a push to main or a manual publish from main,
+publishes both architectures or neither to the snapshot channel with `artifactory.sh`, the agent adapters' copy of
+porelo's helper, which bounds every call to Artifactory, prints its answer on a refusal, tries no answer, an answer
+cut off midway, a 5xx, a 408 or a 429 again, and reads the index anonymously with `art_read`; the package is believed
+only once the snapshot index of its architecture lists its exact file. A release version on main is refused before the
+upload, and there is no tag release yet. The publish job and the one that keeps the second copies alone receive the
+publish token; the steps that run Maven hold only the read-only package token, which reads a forge's snapshots.
 
 As in the other agent adapters, a push to main and a dispatch run the acceptance suite on a rented Ubuntu and a rented
 Fedora machine, with `OPEN_AI_API` as the credential scenarios' key; a Build on main whose tree the update job's legs
 already proved takes those legs (`proven-legs`) instead of renting again. The weekly update job follows Codex CLI's
 releases: a release at least `porelo.release.min-age` old is pinned, verified by the unit suite, both pin checks, the
-packages, the bill and both legs against the candidate packages, and proposed as a pull request; with no update, nothing
-runs. The code-mode host shares the CLI's version, so it is a further build (`also`) of the `codex` pin: one move writes
-the version and both digests, which two separate moves on one version property would not. There is no tag release
-yet. Shared release tooling remains the source of pin metadata and bill recording.
+packages, the bill and both legs against the candidate packages, and proposed as a pull request; with no update,
+nothing runs. The code-mode host shares the CLI's version, so it is a further build (`also`) of the `codex` pin, as
+the arm64 builds of both are: one move writes the version and all four digests, or nothing where one is missing, which
+separate moves on one version property would not. The legs run on x86-64; the `arm64` job of the request's Build
+covers arm64. There is no tag release yet. Shared release tooling remains the source of pin metadata and bill
+recording.
 
 An update merges itself once it is green. The run opens its request with a one-hour token of the GitHub App
-`porelo-update`, so the request's Build runs, and sets it to merge; GitHub squashes it onto `main` when the
-check *Build and provider-independent checks* is green, and the push that makes publishes Codex CLI. A red
-request stays open, and one the run stopped is never set to merge: its text says why. A request left behind by
-another push waits; the next run on the same version opens a fresh one, while a newer version gets a request
+`porelo-update`, so the request's Build runs, and sets it to merge; GitHub squashes it onto `main` when the checks
+*Build and provider-independent checks* and *Build and provider-independent checks on arm64* are green, and the push
+that makes publishes Codex CLI. A red request stays open, and one the run stopped is never set to merge: its text says why. A request left
+behind by another push waits; the next run on the same version opens a fresh one, while a newer version gets a request
 of its own and leaves the older one open.
 
 **The pinned Ubuntu packages move the same way, once a day.** `packages.yml` resolves
-`packages/ubuntu-24.04.list` anew from the root packages in `packages/ubuntu-24.04.roots` and opens a request
-only for a list that installs in a fresh container. It and `package-list.sh` are copies of porelo-buildtools'
-master, changed there first; `check-shared` refuses a copy that differs. Merging a package request starts no
-Build on `main` and publishes nothing.
+`packages/ubuntu-24.04.list` and, on an arm64 runner, `packages/ubuntu-24.04-arm64.list` anew from
+the root packages in the `.roots` file beside each and opens a request only for a list that installs
+in a fresh container. It and `package-list.sh` are copies of porelo-buildtools' master, changed
+there first; `check-shared` refuses a copy that differs. Merging a package request starts no Build
+on `main` and publishes nothing.
 
 Switched on in this order:
 
@@ -165,10 +170,12 @@ Switched on in this order:
    `PORELO_UPDATE_APP_ID` and `PORELO_UPDATE_APP_PRIVATE_KEY` are available to it. Without them both jobs stop
    red.
 2. *Settings > General*: auto-merge and squash merging are allowed.
-3. A ruleset on `main` requires the status check *Build and provider-independent checks* and branches to be up
-   to date, with squash as the only merge method, no required review and a bypass for whoever pushes to `main`
-   directly, not for the app. Without that rule the package job stops red, and so does an update that would
-   merge itself; the request stays open. A request the Build ignores, of documents or of `.github/` alone,
+3. A ruleset on `main` requires the status checks *Build and provider-independent checks* and *Build and
+   provider-independent checks on arm64* and branches to be up to date, with squash as the only merge method, no
+   required review and a bypass for whoever pushes to `main` directly, not for the app. Without that rule the package job stops red, and so does an update that would
+   merge itself; the request stays open. Both ask only whether some check is required:
+   with the arm64 one missing from the rule, a request whose arm64 job is red merges, and `main` publishes
+   neither architecture. A request the Build ignores, of documents or of `.github/` alone,
    never gets that check and is merged by somebody with the bypass. A ruleset of the organization that asks
    for a review exempts the app.
 4. *Propose the pinned Ubuntu packages* is dispatched once, and its request is watched until it has merged

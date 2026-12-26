@@ -4,8 +4,8 @@
 
 - **The adapter is discovered through Porelo's published agent protocol.** Its package supplies the adapter
   executable and bill of materials.
-- **A task image downloads the pinned Codex CLI and code-mode host archives** and verifies each digest before
-  extraction.
+- **A task image downloads the pinned Codex CLI and code-mode host archives** of the package's architecture,
+  x86-64 or arm64, and verifies each digest before extraction.
 - **It requires Porelo 0.5.1~snapshot.718 or newer**, the first that speaks the agent contract the adapter
   describes, Agent 8.1.
 

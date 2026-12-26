@@ -123,8 +123,8 @@ jobs:
 
             # ------------------------------------------------------------------ apply
 
-            # The helper is a further build of the codex pin's release, so this one move writes the version and
-            # both digests.
+            # The helper and the arm64 builds are further builds of the codex pin's release, so this one move writes the
+            # version and all four digests, or nothing.
             - name: Pin it
               if: steps.plan.outputs.proceed == 'yes'
               env:
@@ -141,7 +141,8 @@ jobs:
               run: |
                   ./mvnw -B -s settings.xml verify || echo "STOP=the unit suite failed" >> "$GITHUB_ENV"
 
-            # Nothing else enforces that the version and the digest agree;
+            # Nothing else enforces that the version and the digest agree. The x86-64 downloads, which this job builds
+            # with; the pull request's Build asks for the arm64 ones.
             # The job's token on GitHub, so its API answers the check; empty elsewhere, since a forge's runner puts
             # its own token into GITHUB_TOKEN for every step, and the check would hand it to GitHub.
             - name: The pin agrees everywhere it is written
@@ -155,7 +156,7 @@ jobs:
                           || echo "STOP=the pinned version and digest of $PIN disagree" >> "$GITHUB_ENV"
                   done
 
-            # Not -DskipTests: that also skips NativeCpuCheck and check-linkage, the checks that need the binary.
+            # Not -DskipTests: that also skips NativeProtocolCheck and check-linkage, the checks that need the binary.
             - name: Native binary and packages
               env:
                   PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
@@ -353,8 +354,8 @@ jobs:
 
                   {
                     echo "\`$WAS\` -> \`$TARGET\`, applied by Porelo's release tool: the"
-                    echo "\`agent.cli.version\` property and the SHA-256 GitHub publishes for both release"
-                    echo "assets, the CLI's and the code-mode host's, with the host's download address."
+                    echo "\`agent.cli.version\` property and the SHA-256 GitHub publishes for the CLI and the"
+                    echo "code-mode host of each architecture, with their download addresses."
                     echo "Everything else naming the version is filtered from the property and could not drift."
                     echo
                     if [ -n "${STOP:-}" ]; then
@@ -373,7 +374,8 @@ jobs:
                     else
                         echo "**Green.** Unit suite, both pin checks against GitHub's published digests, both"
                         echo "packages, an unchanged third-party component set, and the acceptance suites"
-                        echo "on Ubuntu and Fedora against these packages rather than the published ones."
+                        echo "on Ubuntu and Fedora against these packages rather than the published ones. All on x86-64;"
+                        echo "this request's Build builds and installs the arm64 packages."
                     fi
                   } > "$RUNNER_TEMP/body.md"
                   # A weekly job reaches the same version twice whenever the first attempt stopped.

@@ -165,13 +165,17 @@ class CodexAgentTest {
                         line ->
                                 line.contains(
                                         "install -D -o root -g root -m 0755"
-                                                + " \"$staging/codex-x86_64-unknown-linux-musl\""
+                                                + " \"$staging/codex-"
+                                                + PinAgreementTest.triple()
+                                                + "\""
                                                 + " /usr/local/bin/codex;"))
                 .anyMatch(
                         line ->
                                 line.contains(
                                         "install -D -o root -g root -m 0755"
-                                                + " \"$staging/codex-code-mode-host-x86_64-unknown-linux-musl\""
+                                                + " \"$staging/codex-code-mode-host-"
+                                                + PinAgreementTest.triple()
+                                                + "\""
                                                 + " /usr/local/bin/codex-code-mode-host;"));
         assertThat(agent.imageLayer().asAgent())
                 .as("nothing of the binaries is fetched, unpacked or placed as the agent")
@@ -180,7 +184,7 @@ class CodexAgentTest {
                                 line.contains("curl ")
                                         || line.contains("install ")
                                         || line.contains("tar ")
-                                        || line.contains("codex-x86_64")
+                                        || line.contains("codex-" + PinAgreementTest.triple())
                                         || line.contains(".local/bin")
                                         || line.contains("/usr/local/"));
     }

@@ -79,7 +79,7 @@ install:
     # Root's, outside the home: fetched and unpacked in the root part of the image, so what the agent in
     # a task writes never picks what the next start runs, and a self-update fails to write over it.
     artifacts:
-        - url: https://github.com/openai/codex/releases/download/rust-v${agent.cli.version}/codex-x86_64-unknown-linux-musl.tar.gz
+        - url: ${agent.cli.url}
           sha256: "${agent.cli.sha256}"
           license: Apache-2.0
           target: /var/cache/porelo/codex/cli.tar.gz
@@ -96,12 +96,12 @@ install:
           RUN set -eux;
           staging=$(mktemp -d);
           trap 'rm -rf "$staging"' EXIT;
-          test "$(tar -tzf /var/cache/porelo/codex/cli.tar.gz)" = codex-x86_64-unknown-linux-musl;
-          test "$(tar -tzf /var/cache/porelo/codex/helper.tar.gz)" = codex-code-mode-host-x86_64-unknown-linux-musl;
+          test "$(tar -tzf /var/cache/porelo/codex/cli.tar.gz)" = codex-${agent.cli.triple};
+          test "$(tar -tzf /var/cache/porelo/codex/helper.tar.gz)" = codex-code-mode-host-${agent.cli.triple};
           tar -xzf /var/cache/porelo/codex/cli.tar.gz -C "$staging" --no-same-owner;
           tar -xzf /var/cache/porelo/codex/helper.tar.gz -C "$staging" --no-same-owner;
-          install -D -o root -g root -m 0755 "$staging/codex-x86_64-unknown-linux-musl" /usr/local/bin/codex;
-          install -D -o root -g root -m 0755 "$staging/codex-code-mode-host-x86_64-unknown-linux-musl" /usr/local/bin/codex-code-mode-host;
+          install -D -o root -g root -m 0755 "$staging/codex-${agent.cli.triple}" /usr/local/bin/codex;
+          install -D -o root -g root -m 0755 "$staging/codex-code-mode-host-${agent.cli.triple}" /usr/local/bin/codex-code-mode-host;
           rm -r /var/cache/porelo/codex
     # Porelo's guide reaches Codex as CODEX_HOME's AGENTS.md, which Codex adds to its own instructions when a
     # session starts: measured in a task on 0.163.0, where Codex asked without a tool names its mailbox only with

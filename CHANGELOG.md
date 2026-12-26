@@ -27,6 +27,7 @@
 
 ### Added
 
+- `porelo-agent-codex` is published for arm64 too, as a .deb and an .rpm beside the x86-64 ones, and a task there runs the arm64 build of Codex CLI and its code-mode host at the pinned version and digests.
 - A task's Codex knows the MCP servers the project grants it: the adapter writes each into its settings with the address of Porelo's gateway and the task's own token, never the server's key.
 - The adapter tells Porelo when Codex's ChatGPT plan or OpenAI balance has reached its usage limit and, where the answer names it, when it resets; a short rate limit or any other error tells it nothing.
 - The adapter reads its task's usage from the provider's answers Porelo's broker saw, with porelo-agent-wire, and declares which requests generate, so Porelo itself reads no provider's format.
