@@ -150,7 +150,7 @@ jobs:
               env:
                   GITHUB_TOKEN: ${{ github.server_url == 'https://github.com' && github.token || '' }}
               run: |
-                  for PIN in codex helper; do
+                  for PIN in codex-amd64 helper; do
                       java -cp "$(cat target/cp.txt)" org.fuin.porelo.release.Main check-pin \
                           --pin "$PIN" --definition target/classes/agent/codex.yaml \
                           || echo "STOP=the pinned version and digest of $PIN disagree" >> "$GITHUB_ENV"

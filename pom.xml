@@ -74,8 +74,13 @@
         <porelo.release.pin.codex.also.helper-arm64.sha256>agent.helper.aarch64.sha256</porelo.release.pin.codex.also.helper-arm64.sha256>
         <porelo.release.pin.codex.also.helper-arm64.url>agent.helper.aarch64.url</porelo.release.pin.codex.also.helper-arm64.url>
 
-        <!-- The further builds by names of their own, for check-pin and the bill on the machine that builds them. Never
+        <!-- The builds by names of their own, for check-pin and the bill on the machine that builds them. Never
              moved by these names: the pin above moves all. -->
+        <porelo.release.pin.codex-amd64.label>Codex CLI for x86-64</porelo.release.pin.codex-amd64.label>
+        <porelo.release.pin.codex-amd64.property>agent.cli.version</porelo.release.pin.codex-amd64.property>
+        <porelo.release.pin.codex-amd64.upstream>github-releases https://api.github.com/repos/openai/codex/releases rust-v</porelo.release.pin.codex-amd64.upstream>
+        <porelo.release.pin.codex-amd64.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-x86_64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.codex-amd64.digest>
+        <porelo.release.pin.codex-amd64.sha256>agent.cli.x86_64.sha256</porelo.release.pin.codex-amd64.sha256>
         <porelo.release.pin.helper.label>the code-mode host</porelo.release.pin.helper.label>
         <porelo.release.pin.helper.property>agent.cli.version</porelo.release.pin.helper.property>
         <porelo.release.pin.helper.upstream>github-releases https://api.github.com/repos/openai/codex/releases rust-v</porelo.release.pin.helper.upstream>
