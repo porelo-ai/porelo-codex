@@ -97,7 +97,7 @@
         <porelo.release.pin.helper-arm64.digest>github-asset https://api.github.com/repos/openai/codex/releases/tags/rust-v{version} ^codex-code-mode-host-aarch64-unknown-linux-musl[.]tar[.]gz$</porelo.release.pin.helper-arm64.digest>
         <porelo.release.pin.helper-arm64.sha256>agent.helper.aarch64.sha256</porelo.release.pin.helper-arm64.sha256>
 
-        <porelo.version>0.5.1-SNAPSHOT</porelo.version>
+        <porelo.version>0.5.2-SNAPSHOT</porelo.version>
 
         <!-- Porelo's JSON reader and the type of a contract, published by porelo-contracts and
              versioned with it. -->
@@ -108,7 +108,7 @@
         <porelo.agent.wire.version>0.5.1-SNAPSHOT</porelo.agent.wire.version>
         <porelo.minimum.version>0.5.1~snapshot.718</porelo.minimum.version>
 
-        <porelo.kit.version>0.5.1-SNAPSHOT</porelo.kit.version>
+        <porelo.kit.version>0.5.2-SNAPSHOT</porelo.kit.version>
 
         <agent.install.dir>/usr/libexec/porelo/adapters/codex</agent.install.dir>
         <sbom.install.dir>/usr/share/porelo/sbom</sbom.install.dir>
