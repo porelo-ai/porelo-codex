@@ -64,6 +64,18 @@ jobs:
               env:
                   PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
               run: ./mvnw -U -B -q -Pci-tools -s settings.xml dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+            # Into the Maven cache this job saves: a leg that fetched the suite itself met Central's 429, and two legs at once would ask together.
+            - name: Resolve the acceptance suite
+              if: env.PUBLISH_ONLY != 'true'
+              env:
+                  PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
+              # Compiles the acceptance sources, writes the bill and loads Failsafe, running no test: only what a leg adds to
+              # this job. The bill of the acceptance classpath reads libraries nothing else does; the packages' own is written
+              # anew after it.
+              run: >-
+                  ./mvnw -B -q -Pacceptance -s settings.xml test-compile
+                  cyclonedx:makeBom@cyclonedx failsafe:integration-test
+                  -Dit.test=NoSuchAcceptanceIT -Dfailsafe.failIfNoSpecifiedTests=false
             # A direct push to main never meets the pull request's check, so the push's own range is read here, by the
             # rule this commit carries. A tag checks the commit it names. A new branch or a branch pushed over has no start
             # this checkout holds, so its range starts at main; main itself cannot be pushed over.
