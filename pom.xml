@@ -15,7 +15,7 @@
 
     <groupId>org.fuin.porelo</groupId>
     <artifactId>porelo-agent-codex</artifactId>
-    <version>0.1.4-SNAPSHOT</version>
+    <version>0.1.5-SNAPSHOT</version>
     <name>Porelo Agent Codex CLI</name>
     <description>Porelo agent for Codex CLI</description>
 
@@ -38,18 +38,18 @@
 
         <agent.snapshot.run>0</agent.snapshot.run>
 
-        <agent.cli.version>0.179.0</agent.cli.version>
+        <agent.cli.version>0.180.0</agent.cli.version>
 
         <!-- Each architecture's build of that version, the CLI's and its code-mode host's. The profiles
              cli-amd64 and cli-aarch64 name the two the definition is filled with. -->
-        <agent.cli.x86_64.sha256>8b465d21c85547983e2b4c789f5c05075b746fcff7cd67455b65481c78c93e74</agent.cli.x86_64.sha256>
-        <agent.cli.x86_64.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-x86_64-unknown-linux-musl.tar.gz</agent.cli.x86_64.url>
-        <agent.cli.aarch64.sha256>822d7addc8c196cb61a6e34a6f5f95bbd8a60932c348784e70d6535582097a04</agent.cli.aarch64.sha256>
-        <agent.cli.aarch64.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-aarch64-unknown-linux-musl.tar.gz</agent.cli.aarch64.url>
-        <agent.helper.x86_64.sha256>38d6eed0a9bd7c7aad9d038c9a9c3bad36edf669b9523aec4723abef11b3763a</agent.helper.x86_64.sha256>
-        <agent.helper.x86_64.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz</agent.helper.x86_64.url>
-        <agent.helper.aarch64.sha256>7dd644f82480a0b45ea7e0591b2a5153d3052d8493d952ef2dbd4d8562b20d35</agent.helper.aarch64.sha256>
-        <agent.helper.aarch64.url>https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-code-mode-host-aarch64-unknown-linux-musl.tar.gz</agent.helper.aarch64.url>
+        <agent.cli.x86_64.sha256>5e71d014a798f154f0bf569f7b3b580b6506ddc3981fadbe8c7947c9bb8ea008</agent.cli.x86_64.sha256>
+        <agent.cli.x86_64.url>https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-x86_64-unknown-linux-musl.tar.gz</agent.cli.x86_64.url>
+        <agent.cli.aarch64.sha256>4ed8e88d543f90fb5d695303f739f3ec50a515cf1d8cf04f6c24e3d5c9b7409c</agent.cli.aarch64.sha256>
+        <agent.cli.aarch64.url>https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-aarch64-unknown-linux-musl.tar.gz</agent.cli.aarch64.url>
+        <agent.helper.x86_64.sha256>2de8c46ca180946201e04e0ccbdadc595c859b95a4530310ae07b9e6a9636c98</agent.helper.x86_64.sha256>
+        <agent.helper.x86_64.url>https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz</agent.helper.x86_64.url>
+        <agent.helper.aarch64.sha256>e8bf862489d767f387807ddfd3b1c2c5fd51ecfba38d9fc432a35c83b92590e8</agent.helper.aarch64.sha256>
+        <agent.helper.aarch64.url>https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-code-mode-host-aarch64-unknown-linux-musl.tar.gz</agent.helper.aarch64.url>
 
         <!-- The update job follows the codex pin. The helper and the arm64 builds are further builds of the same
              release, so one move writes the version and all four digests and addresses, or nothing where one is
