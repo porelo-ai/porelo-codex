@@ -159,8 +159,7 @@ class CodexAgentTest {
                         });
         final List<String> root = agent.imageLayer().asRoot();
         assertThat(root)
-                .as(
-                        "root installs both binaries, root's, into its own directory on the task's path")
+                .as("root installs both binaries, root's, into its own directory")
                 .anyMatch(
                         line ->
                                 line.contains(
@@ -168,7 +167,7 @@ class CodexAgentTest {
                                                 + " \"$staging/codex-"
                                                 + PinAgreementTest.triple()
                                                 + "\""
-                                                + " /usr/local/bin/codex;"))
+                                                + " /usr/local/libexec/codex/codex;"))
                 .anyMatch(
                         line ->
                                 line.contains(
@@ -176,7 +175,7 @@ class CodexAgentTest {
                                                 + " \"$staging/codex-code-mode-host-"
                                                 + PinAgreementTest.triple()
                                                 + "\""
-                                                + " /usr/local/bin/codex-code-mode-host;"));
+                                                + " /usr/local/libexec/codex/codex-code-mode-host;"));
         assertThat(agent.imageLayer().asAgent())
                 .as("nothing of the binaries is fetched, unpacked or placed as the agent")
                 .noneMatch(

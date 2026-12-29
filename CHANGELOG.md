@@ -19,7 +19,7 @@
 - The definition says how Codex takes a reasoning effort - `-c model_reasoning_effort={effort}` with none, low, medium, high, xhigh, max, ultra - for a Porelo that offers it at a start; an older Porelo skips it.
 - An unattended task's log says every tool Codex used on one line with what it was used on - a file change by its path, an MCP call by its server and tool, a web search by its query, a todo list by its number of items - and a command by its first line only; a tool that failed - by its status, its exit, an error mark or an error it carries - says so with the first three lines of its error or output.
 - An unattended task's log shows what Codex says and does and no event as raw JSON: an event it does not word is left out, and one that reports an error - an error item, a failed status, an error it carries - is always shown as such, on one line.
-- Codex and its code-mode helper are installed by root in `/usr/local/bin`, so the agent in a task cannot replace what the next start runs, and a self-update fails to write over them.
+- Codex and its code-mode helper are installed by root in `/usr/local/libexec/codex`, started by a script in `/usr/local/bin`, so the agent in a task cannot replace what the next start runs, and a self-update fails to write over them.
 - Central's snapshots (`central.sonatype.snapshots`) are asked only for `org.fuin.porelo`, the group listed in `.mvn/rrf/`, through the switch in the now committed `.mvn/maven.config`, on a forge too, where they are read beside its registry and the newest wins; the forge's own repository stays unfiltered. The daily shared rules check refuses a filter that would let another name out.
 - The Build takes the runner's distribution packages from the Actions cache, keyed by the package list's hash, each file checked against the hash apt names before it is installed, so an outage of a package mirror fails only a Build on a new list.
 - The package says that the `porelo-wire` classes in its executable are under Apache-2.0, in its
@@ -58,6 +58,7 @@
 ### Fixed
 
 - Codex is woken for a message while a half-written request stands in its input: it was read as not at rest then, since the text hides the footer `? for shortcuts`, and the message waited.
+- A message wakes Codex in a task just started, before anybody has typed anything: the start makes Codex's session, named `porelo`, before its window opens, so the line can be queued at once. Until now the message waited for the person's first request.
 - A message that wakes Codex no longer joins and sends what a person has half written in its input: the definition's `session.wake_command` hands the line over instead of having it typed.
 - A message to an idle task reaches Codex 0.174.0 again: it took the line Porelo types to wake it for a paste and left it unsent in its input box. The task's Codex config now sets `disable_paste_burst = true`, so the line's Enter sends it.
 - A task that allows no subagents again has Codex's `spawn_agent` denied: Codex 0.163.0 hands the deny hook the tool's name as `spawn_agent`, which the hook's matcher no longer matched, so a subagent started; the matcher now takes that name and the earlier joined form.

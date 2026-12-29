@@ -104,9 +104,65 @@ install:
           test "$(tar -tzf /var/cache/porelo/codex/helper.tar.gz)" = codex-code-mode-host-${agent.cli.triple};
           tar -xzf /var/cache/porelo/codex/cli.tar.gz -C "$staging" --no-same-owner;
           tar -xzf /var/cache/porelo/codex/helper.tar.gz -C "$staging" --no-same-owner;
-          install -D -o root -g root -m 0755 "$staging/codex-${agent.cli.triple}" /usr/local/bin/codex;
-          install -D -o root -g root -m 0755 "$staging/codex-code-mode-host-${agent.cli.triple}" /usr/local/bin/codex-code-mode-host;
+          install -D -o root -g root -m 0755 "$staging/codex-${agent.cli.triple}" /usr/local/libexec/codex/codex;
+          install -D -o root -g root -m 0755 "$staging/codex-code-mode-host-${agent.cli.triple}" /usr/local/libexec/codex/codex-code-mode-host;
+          ln -s /usr/local/libexec/codex/codex-code-mode-host /usr/local/bin/codex-code-mode-host;
           rm -r /var/cache/porelo/codex
+        # The program a start runs. Codex makes its session only with the first input, and until then 'codex queue' has
+        # nothing to queue into, so a message would wait for the person. For a window opened without a request the
+        # script has Codex's own app-server make the session, without a call to the model, and opens the window on it.
+        # Measured on 0.180.0: 0.13 s; naming the session is what writes its file; the model gets the same request but
+        # for the tools of the namespace 'goals', which Codex adds to every resumed session. Whatever is not such a
+        # window, or a session that cannot be made, starts Codex as asked. It is root's and in the image, since Porelo
+        # refuses a program the agent could change.
+        - |
+          RUN printf '%s\n' \
+              '#!/bin/sh' \
+              '# Written by Porelo. Starts Codex, and makes the session first for a window opened without a request.' \
+              'codex=/usr/local/libexec/codex/codex' \
+              'window() {' \
+              '    model=null' \
+              '    while [ $# -gt 0 ]; do' \
+              '        case $1 in' \
+              '            --dangerously-bypass-approvals-and-sandbox | --no-daemon) shift ;;' \
+              '            -c) [ $# -gt 1 ] || return 1; shift 2 ;;' \
+              '            --model)' \
+              '                [ $# -gt 1 ] || return 1' \
+              '                case $2 in "" | *[!A-Za-z0-9._:/@+-]*) return 1 ;; esac' \
+              '                model="\"$2\""; shift 2 ;;' \
+              '            *) return 1 ;;' \
+              '        esac' \
+              '    done' \
+              '    [ -t 0 ] && [ -t 1 ]' \
+              '}' \
+              'session() {' \
+              '    dir=$(mktemp -d) || return 1' \
+              '    server=' \
+              '    trap "[ -z \"\$server\" ] || kill \$server 2>/dev/null; rm -rf \"$dir\"" EXIT' \
+              '    mkfifo "$dir/in" "$dir/out" || return 1' \
+              '    timeout -k 1 10 "$codex" app-server <"$dir/in" >"$dir/out" 2>/dev/null &' \
+              '    server=$!' \
+              '    exec 3>"$dir/in" 4<"$dir/out"' \
+              '    echo "{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"codex-tui\",\"version\":\"1\"}}}" >&3' \
+              '    echo "{\"method\":\"initialized\"}" >&3' \
+              '    echo "{\"id\":2,\"method\":\"thread/start\",\"params\":{\"cwd\":\"/workspace\",\"model\":$model,\"threadSource\":\"user\"}}" >&3' \
+              '    while IFS= read -r answer <&4; do' \
+              '        case $answer in' \
+              '            "{\"id\":2,\"result\""*)' \
+              '                id=$(printf "%s\n" "$answer" | cut -d "\"" -f 10)' \
+              '                case $id in "" | *[!0-9a-f-]*) return 1 ;; esac' \
+              '                echo "{\"id\":3,\"method\":\"thread/name/set\",\"params\":{\"threadId\":\"$id\",\"name\":\"porelo\"}}" >&3 ;;' \
+              '            "{\"id\":3,\"result\""*) exec 3>&-; cat <&4 >/dev/null; echo "$id"; return 0 ;;' \
+              '            "{\"id\":"[23]","*) return 1 ;;' \
+              '        esac' \
+              '    done' \
+              '    return 1' \
+              '}' \
+              'if window "$@" && id=$(session); then' \
+              '    exec "$codex" "$@" resume "$id"' \
+              'fi' \
+              'exec "$codex" "$@"' \
+              > /usr/local/bin/codex && chmod 0755 /usr/local/bin/codex
     # Porelo's guide reaches Codex as CODEX_HOME's AGENTS.md, which Codex adds to its own instructions when a
     # session starts: measured in a task on 0.163.0, where Codex asked without a tool names its mailbox only with
     # the link. There is no 'instructions' section: of Codex's switches, model_instructions_file replaces Codex's

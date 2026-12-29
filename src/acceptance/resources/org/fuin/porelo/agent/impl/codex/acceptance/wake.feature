@@ -35,17 +35,7 @@ Feature: A mailbox message wakes the composer without interrupting work
         And a terminal on the machine
         When I run "porelo task start wake --project wake --repository wake --agent codex --provider openai --model ${PORELO_E2E_MODEL} --clearance deny"
         Then the "codex" agent in task "wake" of "wake" reaches work without being asked anything
-        # Codex takes a line from outside only once its session had a turn.
-        When I type "Reply with the single word PONG."
-        And I press Enter
-        Then within 120 seconds this script exits zero:
-            """
-            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
-            screen=$(podman exec --user root "$container" tmux -S /run/porelo-tmux/tmux capture-pane -p -t porelo)
-            printf '%s\n' "$screen" | grep -v 'single word PONG' | grep -qw PONG && ! printf '%s\n' "$screen" | grep -qF 'esc to interrupt' && exit 0
-            printf 'screen, last lines:\n'; printf '%s\n' "$screen" | grep -v '^ *$' | tail -12
-            exit 1
-            """
+        # Nobody has sent Codex anything yet: the message is the session's first input.
         # What a person has half written stands in the input while the message comes.
         When I type "half a request, never sent"
         When a script runs "echo 'What is 1234 plus 4321? Reply with the digits only.' | porelo talk tell wake"

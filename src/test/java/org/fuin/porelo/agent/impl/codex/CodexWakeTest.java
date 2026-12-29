@@ -70,6 +70,21 @@ class CodexWakeTest {
     }
 
     @Test
+    void queuesTheLineForTheSessionTheStartMadeBeforeAnyInput() throws Exception {
+        session("made", "\"vscode\"", 1);
+        Files.writeString(
+                home.resolve("session_index.jsonl"),
+                "{\"id\":\"made\",\"thread_name\":\"porelo\",\"updated_at\":\"x\"}\n");
+        // Newer, as one the agent has an app-server of its own make, which no window shows.
+        session("hidden", "\"vscode\"", 2);
+
+        final Ended wake = wake();
+
+        assertThat(wake.code()).as(wake.err()).isZero();
+        assertThat(wake.out()).as("the window shows that session").contains("[made]");
+    }
+
+    @Test
     void passesOverASessionThatNoLongerRuns() throws Exception {
         session("attended", "\"cli\"", 1);
         session("crashed", "\"cli\"", 2);

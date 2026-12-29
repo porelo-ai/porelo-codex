@@ -132,11 +132,20 @@ half written there, and its Enter sent both. So the definition names `session.wa
 container as the agent's user, and nothing is typed.
 
 **For Codex the command is its own `codex queue`**, for the newest session a person sees; subagents' and unattended
-sessions are passed over by the source their record names, and one that crashed by its lock, which nobody holds. Measured on 0.179.0 at a terminal: the queued line starts a
+sessions are passed over by the source their record names, the one made before the window is told by its name, and one that crashed by its lock, which nobody holds. Measured on 0.179.0 at a terminal: the queued line starts a
 turn within about 10 seconds at rest, and after the running turn at work; a two-line draft stays as it was.
 
-**Before a session's first turn there is nothing to queue into**: Codex answers `no rollout found`. The command then fails
-and says so, and the message waits until the person's first turn is done.
+**The session is made before its window opens.** Codex makes one only with the first input, and `codex queue` answers
+`no rollout found` until then, so a message to a task just started would wait for the person. The image's
+`/usr/local/bin/codex` is therefore root's script in front of the program: for a window opened without a request it has
+Codex's own `app-server` make the session (`thread/start`) and name it `porelo`, which is what writes its file, and opens
+the window with `resume <id>`. Measured on 0.180.0 with a stand-in for the model: 0.13 s, no call to the model, the line
+starts a turn before any input and a two-line draft stays. The person sees that name in the status line, and the model
+gets the tools of the namespace `goals`, as in every session Codex resumes. A start with a request, a resumed session and
+an unattended run go through unchanged, and a session that cannot be made within 10 seconds leaves the start as it was.
+
+**After `/new` the wait remains**: that session is again there only with its first input. The command fails and says so,
+no older session gets the line, and the message waits until the person's first turn is done.
 
 After Esc Codex holds its queue: the line is kept and starts its turn after the person's next one; the draft stays.
 
