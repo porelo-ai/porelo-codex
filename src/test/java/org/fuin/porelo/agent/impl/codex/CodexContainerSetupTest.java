@@ -67,7 +67,7 @@ class CodexContainerSetupTest {
         final List<ContainerFile> files = files("phantom_credential-123", endpoint);
         assertThat(files)
                 .as("a brokered task must not fall back to upstream authentication")
-                .hasSize(2);
+                .hasSize(3);
         final ContainerFile config = files.getFirst();
         assertThat(config.path())
                 .as("provider settings belong in the explicit user profile")
@@ -172,7 +172,9 @@ class CodexContainerSetupTest {
         final List<ContainerFile> files =
                 new CodexContainerSetup()
                         .files(new SetupContext("", "api-key", "/workspace", "", "openai", 2));
-        assertThat(files).hasSize(1);
+        assertThat(files)
+                .extracting(ContainerFile::path)
+                .containsExactly(CodexContainerSetup.CONFIG, CodexWake.COMMAND);
         assertThat(files.getFirst().content())
                 .contains("[agents]\nmax_concurrent_threads_per_session = 2\n")
                 .doesNotContain("hooks.state");

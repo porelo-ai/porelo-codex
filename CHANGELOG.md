@@ -11,7 +11,7 @@
 - The adapter answers Porelo over HTTP in the contract Agent 8.1 from porelo-contracts, no longer over varlink, and both packages require a Porelo that speaks it, `porelo-agent-protocol` 8.
 - The adapter builds against `porelo-wire-adapter` beside `porelo-wire`, since Porelo moved the adapter protocol into an artifact of its own; the package's copyright names both, under Apache-2.0.
 - Codex CLI pinned to 0.180.0 (was 0.163.0).
-- Both packages depend on Porelo 0.5.1~snapshot.718 or later, the first that speaks Agent 8.1 and so hands a task's MCP servers to the adapter, so the package manager refuses an older Porelo.
+- Both packages depend on Porelo 0.5.2~snapshot.779 or later, the first that speaks Agent 8.2 and so wakes the agent by its command, so the package manager refuses an older Porelo.
 - The adapter installs as `/usr/libexec/porelo/adapters/codex/adapter`, found by Porelo by its describe.
 - The agent describes itself as every Porelo adapter does: one service `agent` on the contract Agent 8.1, the functions it serves and the credential kinds it takes, `oauth` and `api-key`; Porelo calls no function the describe does not name.
 - Both packages depend, beside `porelo`, on a Porelo that speaks the major 8 of the agent contract, `porelo-agent-protocol` 8, since Porelo refuses an agent describing another major, so the package manager refuses that pairing before the first task.
@@ -57,6 +57,8 @@
 
 ### Fixed
 
+- Codex is woken for a message while a half-written request stands in its input: it was read as not at rest then, since the text hides the footer `? for shortcuts`, and the message waited.
+- A message that wakes Codex no longer joins and sends what a person has half written in its input: the definition's `session.wake_command` hands the line over instead of having it typed.
 - A message to an idle task reaches Codex 0.174.0 again: it took the line Porelo types to wake it for a paste and left it unsent in its input box. The task's Codex config now sets `disable_paste_burst = true`, so the line's Enter sends it.
 - A task that allows no subagents again has Codex's `spawn_agent` denied: Codex 0.163.0 hands the deny hook the tool's name as `spawn_agent`, which the hook's matcher no longer matched, so a subagent started; the matcher now takes that name and the earlier joined form.
 - Session-file lookup reads the conversation ID from its metadata instead of the rollout name,

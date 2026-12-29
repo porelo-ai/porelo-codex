@@ -124,16 +124,18 @@ public final class CodexContainerSetup implements ContainerSetup {
     }
 
     private List<ContainerFile> withHook(int subagents, ContainerFile config) {
+        final ContainerFile wake = ContainerFile.of(CodexWake.COMMAND, CodexWake.script());
         return subagents > 0
-                ? List.of(config)
-                : List.of(config, ContainerFile.of(HOOKS, hooksFile()));
+                ? List.of(config, wake)
+                : List.of(config, wake, ContainerFile.of(HOOKS, hooksFile()));
     }
 
     /** {@inheritDoc} */
     @Override
     public List<ContainerFile> files(SetupContext context) {
-        // Porelo types its wake line in one burst with Enter right after it. Measured on 0.174.0:
-        // without this the line stands unsent in the input box until a second Enter.
+        // A line typed in one burst with Enter right after it, as an older Porelo wakes and as the
+        // acceptance suite types. Measured on 0.174.0: without this it stands unsent in the input
+        // box until a second Enter.
         final TomlWriter toml = new TomlWriter().value("disable_paste_burst", true);
         final List<McpServer> servers = CHECKS.mcpServers(context.mcpServers());
         if (context.endpoint().isEmpty() && context.token().isEmpty()) {

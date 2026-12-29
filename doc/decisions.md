@@ -8,7 +8,8 @@
 | Command grammar | Java assembles exec and exec resume commands | [Commands](#commands) |
 | Conversation records | Published selectors distinguish run output from session metadata | [Conversation records](#conversation-records) |
 | Task-local profile | The image sets CODEX_HOME explicitly | [Profile](#profile) |
-| Terminal state | Measured composer, busy and selection boundaries gate wake input | [Terminal state](#terminal-state) |
+| Terminal state | Measured composer, busy and selection boundaries gate a wake | [Terminal state](#terminal-state) |
+| Wake | Porelo's line is queued with `codex queue`; a half-written request stays in the input | [A wake line is handed over, never typed](#a-wake-line-is-handed-over-never-typed) |
 | Artifact checks | Shared named-pin calls check and record both fetched components | [Artifact checks](#artifact-checks) |
 | Build boundary | A push to main publishes the snapshot package; the acceptance runs on rented machines; the update job follows Codex CLI | [Build boundary](#build-boundary) |
 | Snapshot repositories | The forge's token goes to the forge's registry alone; what it does not hold comes from an anonymous upstream | [Snapshot repositories](#snapshot-repositories) |
@@ -63,8 +64,8 @@ definition declares these separately through the published `file_record` and `fi
 selectors. It selects the last `item.completed` whose `item.type` is `agent_message` and reads
 `item.text`, so command output and unfinished messages cannot replace the final reply.
 
-The Debian and RPM packages require Porelo 0.5.1~snapshot.718 or newer, the first published
-host that speaks Agent 8.1, which the adapter describes. Definition-level replay establishes extraction, not a successful
+The Debian and RPM packages require Porelo 0.5.2~snapshot.779 or newer, the first published
+host that speaks Agent 8.2, which the adapter describes. Definition-level replay establishes extraction, not a successful
 live conversation continuation; unattended and attended end-to-end acceptance remain separate.
 
 ## Installation
@@ -114,14 +115,30 @@ ambiguous paths are refused without echoing their contents.
 ## Terminal state
 
 The composer footer `? for shortcuts` establishes startup readiness, not idleness: it remains
-visible during work. Wake input additionally requires the composer prompt and excludes the
-measured busy footer `esc to interrupt` and selection/trust dialog footers. The reference screens
-are the terminal's actual last twenty lines; a bounded loopback-only HTTP fixture holds a request
+visible during work, and it goes as soon as a person types. A wake therefore requires the composer
+prompt and the status line's `· /workspace`, which a half-written request leaves in place, measured on
+0.180.0, and excludes the measured busy footer `esc to interrupt` and selection/trust dialog footers.
+The reference screens are the terminal's actual last twenty lines; a bounded loopback-only HTTP fixture holds a request
 open to capture work without calling a paid service. It does not establish a successful model turn.
 
 Waiting rules cover the measured folder-trust and model-selection footers. They do not establish
 every tool question or approval dialog. Computed-answer acceptance for idle and busy mailbox
 delivery remains required; these screen guards alone do not establish end-to-end wake delivery.
+
+## A wake line is handed over, never typed
+
+Porelo wakes an agent at rest with one fixed line. Typed into the console, that line joined whatever a person had
+half written there, and its Enter sent both. So the definition names `session.wake_command`, which Porelo runs in the
+container as the agent's user, and nothing is typed.
+
+**For Codex the command is its own `codex queue`**, for the newest session a person sees; subagents' and unattended
+sessions are passed over by the source their record names, and one that crashed by its lock, which nobody holds. Measured on 0.179.0 at a terminal: the queued line starts a
+turn within about 10 seconds at rest, and after the running turn at work; a two-line draft stays as it was.
+
+**Before a session's first turn there is nothing to queue into**: Codex answers `no rollout found`. The command then fails
+and says so, and the message waits until the person's first turn is done.
+
+After Esc Codex holds its queue: the line is kept and starts its turn after the person's next one; the draft stays.
 
 ## Build boundary
 

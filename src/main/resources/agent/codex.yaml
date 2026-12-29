@@ -53,8 +53,12 @@ session:
     ready_marker: "? for shortcuts"
     # The composer remains visible during work, so its footer alone cannot permit wake input.
     at_rest:
-        shows: ["› ", "? for shortcuts"]
+        # The status line; "? for shortcuts" under it goes once a person has typed something.
+        shows: ["› ", " · /workspace"]
         lacks: ["esc to interrupt", "enter continue · esc quit", "enter select · esc back"]
+    # How Porelo hands it the wake line instead of typing it, so what a person has half written in the input
+    # stays there: {line} is one argument, exit 0 means Codex queued it.
+    wake_command: ["/bin/sh", "/home/agent/.codex/porelo-wake-line", "{line}"]
     waiting:
         last_message:
             record: {type: item.completed, item.type: agent_message}
