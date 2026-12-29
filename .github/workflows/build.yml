@@ -473,7 +473,7 @@ jobs:
         name: Acceptance - ${{ matrix.os }}
         runs-on: ubuntu-24.04
         # The acceptance step's limit and some 20 minutes for the steps around it.
-        timeout-minutes: 65
+        timeout-minutes: 135
         needs: [build, proof, publish]
         # On a push to main the legs install what was published, so without it they would prove the version before.
         # The proof is skipped on a tag and a dispatch, and a failed one proves nothing: the legs run then.
@@ -530,8 +530,8 @@ jobs:
 
             # OPEN_AI_API is the key the credential scenarios hand the vault.
             - name: Acceptance on ${{ matrix.os }}
-              # A normal run of the suite takes up to 30 minutes; half again as margin.
-              timeout-minutes: 45
+              # --for ends the tests 45 minutes after their machine is there; the wait for one and what is around them take the rest.
+              timeout-minutes: 115
               env:
                   PORELO_PACKAGES_READ_TOKEN: ${{ secrets.PORELO_PACKAGES_READ_TOKEN }}
                   PORELO_MACHINES_API: ${{ secrets.PORELO_MACHINES_API }}
@@ -549,7 +549,7 @@ jobs:
                   [ -n "${OPEN_AI_API:-}" ] || { echo "::error::the secret OPEN_AI_API is empty - the credential scenarios would be skipped and the leg would prove less"; exit 1; }
                   if [ "$PORELO_PUBLISH" = true ] && [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then FROM="--package porelo-agent-codex"; else FROM="--package porelo-agent-codex --candidate candidate"; fi
                   java -cp "$(cat target/cp.txt)" org.fuin.porelo.machines.Main acceptance \
-                      --os "$OS" --kind amd64 $FROM \
+                      --os "$OS" --kind amd64 $FROM --for 45 \
                       --cucumber .
 
             - name: Delete what this run created
