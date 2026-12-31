@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Collects Codex's nested ChatGPT sign-in for host-side routing and renewal. */
 public final class CodexCredentialExtractor implements CredentialExtractor {
-    /** The kind yielded by Codex's ChatGPT sign-in import. */
+    /** The kind yielded by Codex's ChatGPT sign-in. */
     static final String OAUTH = "oauth";
 
     /** The file in Codex's configuration directory that holds its sign-in. */

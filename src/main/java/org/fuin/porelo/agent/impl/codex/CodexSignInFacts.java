@@ -40,8 +40,8 @@ record CodexSignInFacts(
     private static final Pattern ACCOUNT = Pattern.compile("[\\x21-\\x7e]{1,256}");
 
     /**
-     * Returns the facts of each sign-in in Codex CLI's {@code auth.json} that the import takes, in
-     * the findings' order; an API key, which it does not take, has none.
+     * Returns the facts of each sign-in in Codex CLI's {@code auth.json} that the extractor reads,
+     * in the findings' order; an API key, which it does not read, has none.
      *
      * @param findings What {@link CodexFindings} found in the directory.
      * @param configDirectory Codex CLI's configuration directory.

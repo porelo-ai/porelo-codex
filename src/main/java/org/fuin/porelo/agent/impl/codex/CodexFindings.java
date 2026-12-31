@@ -124,7 +124,7 @@ final class CodexFindings implements Finder {
                 && isSet(tokens.get("access_token"));
     }
 
-    /** Asks the extractor itself, so carriable never differs from what an import takes. */
+    /** Asks the extractor itself, so carriable never differs from what it reads. */
     private static boolean extractorTakes(final Path directory) {
         try {
             return new CodexCredentialExtractor().extract(directory).isPresent();
